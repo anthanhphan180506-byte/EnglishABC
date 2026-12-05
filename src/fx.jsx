@@ -49,7 +49,7 @@ export function AmbientAura() {
     <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       <div className="absolute -top-32 -left-32 size-96 rounded-full bg-blue-400/10 blur-3xl animate-float" />
       <div className="absolute top-1/3 -right-32 size-80 rounded-full bg-amber-400/10 blur-3xl animate-float" style={{ animationDelay: '2s' }} />
-      <div className="absolute -bottom-32 left-1/3 size-96 rounded-full bg-indigo-400/10 blur-3xl animate-float" style={{ animationDelay: '1s' }} />
+      <div className="absolute -bottom-32 left-1/3 size-96 rounded-full bg-teal-400/10 blur-3xl animate-float" style={{ animationDelay: '1s' }} />
     </div>
   );
 }
@@ -57,7 +57,7 @@ export function AmbientAura() {
 /* Pháo giấy rực rỡ khi hoàn tất thao tác quan trọng */
 export function confetti() {
   if (reduced()) return;
-  const colors = ['#2563eb', '#f97316', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899'], box = document.createElement('div');
+  const colors = ['#ff654f', '#f7b731', '#4fb3a8', '#102a43', '#ff8671', '#fad06a'], box = document.createElement('div');
   box.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:120;overflow:hidden';
   for (let i = 0; i < 48; i++) {
     const p = document.createElement('i'),

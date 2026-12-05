@@ -3,6 +3,7 @@ import { StoreProvider, useStore, useHash } from './store.jsx';
 import { Landing, Login } from './pages/public.jsx';
 import { Dashboard, Classes, ClassDetail, Enrollments, Payments, Requests, Attendance, Timetable, Leads, Reports, AuditPage } from './pages/pages.jsx';
 import { Students, Master, Staff } from './pages/master.jsx';
+import { ROLE_MENU } from './lib/access.js';
 import { ROLE } from './lib/util.js';
 import { useAsk } from './ui.jsx';
 import { AmbientAura } from './fx.jsx';
@@ -22,12 +23,6 @@ const MENU = {
   reports: ['chart-line', 'Báo cáo'],
   audit: ['list-check', 'Nhật ký']
 };
-const ROLE_MENU = {
-  manager: Object.keys(MENU),
-  enroll: ['dashboard', 'students', 'classes', 'enrollments', 'requests', 'timetable', 'leads'],
-  accountant: ['dashboard', 'payments', 'enrollments', 'reports'],
-  teacher: ['dashboard', 'timetable', 'attendance']
-};
 const PAGES = {
   dashboard: Dashboard,
   classes: Classes,
@@ -46,31 +41,31 @@ const PAGES = {
 
 function Shell({ page = 'dashboard', arg }) {
   const { user, setUser, reset, exportData, importData } = useStore(), ask = useAsk(), fileRef = useRef(null);
-  const key = page === 'class' ? 'classes' : page, menu = ROLE_MENU[user.role];
+  const key = page === 'class' ? 'classes' : page, menu = ROLE_MENU[user.role] || [];
   useEffect(() => { if (!menu.includes(key)) location.hash = '#/app/dashboard'; }, [key, menu]);
   if (!menu.includes(key)) return null;
   const Page = page === 'class' ? ClassDetail : PAGES[page] || Dashboard;
   return (
     <div className="min-h-screen md:grid md:grid-cols-[260px_1fr] relative">
       <AmbientAura />
-      <aside className="no-print flex flex-wrap gap-1 bg-gradient-to-b from-slate-900 via-slate-900 to-indigo-950 p-4 text-slate-300 md:sticky md:top-0 md:block md:h-screen md:overflow-auto md:px-4 md:py-6 shadow-xl border-r border-slate-800/80">
+      <aside className="no-print flex flex-wrap gap-1 bg-slate-900 p-4 text-slate-300 md:sticky md:top-0 md:block md:h-screen md:overflow-auto md:px-4 md:py-6 shadow-xl border-r border-slate-800/80">
         <a href="#/" className="flex w-full items-center gap-3 px-2 pb-6 text-white group">
-          <i className="font-display grid size-10 place-items-center rounded-xl bg-gradient-to-tr from-amber-400 to-orange-500 text-xl font-black text-slate-950 shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform duration-200 not-italic">
+          <i className="font-display grid size-10 place-items-center rounded-full bg-blue-500 text-xl font-black text-white shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform duration-200 not-italic">
             A
           </i>
           <span className="leading-tight">
             <b className="font-display block text-lg font-extrabold tracking-tight text-white">ABC English</b>
-            <small className="text-[11px] font-medium tracking-wide text-blue-300 uppercase">Quản lý đào tạo</small>
+            <small className="text-[11px] font-medium tracking-wide text-amber-300 uppercase">Quản lý đào tạo</small>
           </span>
         </a>
         <nav className="space-y-1 w-full" aria-label="Menu chính">
-          {menu.map((k) => (
+          {[["Tổng quan",["dashboard"]],["Tuyển sinh",["leads","students","enrollments"]],["Đào tạo",["classes","timetable","attendance","requests"]],["Tài chính",["payments","reports"]],["Hệ thống",["staff","master","audit"]]].filter(([,keys])=>keys.some(k=>menu.includes(k))).map(([label,keys])=><div key={label} className="mb-3"><p className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-blue-200">{label}</p>{keys.filter(k=>menu.includes(k)).map((k) => (
             <a
               key={k}
               href={`#/app/${k}`}
-              className={`group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 ${
+              className={`group relative flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-bold transition-all duration-200 ${
                 k === key
-                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/25 font-semibold'
+                  ? 'bg-blue-500 text-white shadow-md shadow-blue-500/30 font-extrabold'
                   : 'text-slate-300 hover:bg-white/10 hover:text-white'
               }`}
             >
@@ -78,11 +73,11 @@ function Shell({ page = 'dashboard', arg }) {
               <span className="flex-1">{MENU[k][1]}</span>
               {k === key && <span className="size-2 rounded-full bg-amber-400 animate-pulse shadow-sm" />}
             </a>
-          ))}
+          ))}</div>)}
         </nav>
         <div className="mt-6 w-full border-t border-white/10 pt-4 text-[13px]">
           <div className="flex items-center gap-3 rounded-2xl bg-white/5 p-2.5 border border-white/10 backdrop-blur-xs">
-            <i className="grid size-9 place-items-center rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 font-bold text-white shadow-xs not-italic">
+            <i className="grid size-9 place-items-center rounded-full bg-blue-500 font-extrabold text-white shadow-xs not-italic">
               {user.name.split(' ').slice(-1)[0][0]}
             </i>
             <div className="min-w-0 flex-1">
@@ -115,7 +110,7 @@ function Shell({ page = 'dashboard', arg }) {
           </div>
         </div>
       </aside>
-      <main className="min-w-0 px-4 py-6 md:px-8 md:py-8 lg:px-12 md:pb-24">
+      <main className="min-w-0 bg-paper px-4 py-6 md:px-8 md:py-8 lg:px-12 md:pb-24">
         <div key={`${page}/${arg}`} className="animate-fade-up mx-auto max-w-[1440px]">
           <Page id={arg} />
         </div>
@@ -156,9 +151,9 @@ class ErrorBoundary extends Component {
           <p className="mt-2 text-slate-600 text-sm">Dữ liệu của bạn chưa bị xóa. Bạn có thể tải lại trang, tải xuống bản sao dữ liệu hiện tại, hoặc nạp lại dữ liệu demo.</p>
           <pre className="mt-3 max-h-32 overflow-auto rounded-xl bg-slate-100 p-3 text-xs whitespace-pre-wrap">{String(this.state.error.message || this.state.error)}</pre>
           <div className="mt-5 flex flex-wrap gap-2.5">
-            <button className="rounded-xl bg-blue-600 px-4 py-2 font-semibold text-white shadow-sm hover:bg-blue-700" onClick={() => location.reload()}>Tải lại trang</button>
-            <button className="rounded-xl border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50" onClick={this.download}>Tải dữ liệu hiện tại</button>
-            <button className="rounded-xl border border-red-300 px-4 py-2 font-semibold text-red-700 hover:bg-red-50" onClick={() => confirm('Nạp lại dữ liệu demo? Bản dữ liệu hiện tại được sao lưu trong trình duyệt.') && this.restore()}>Nạp lại dữ liệu demo</button>
+            <button className="rounded-full bg-blue-500 px-5 py-2 font-extrabold text-white shadow-sm hover:bg-blue-700" onClick={() => location.reload()}>Tải lại trang</button>
+            <button className="rounded-full border border-slate-300 px-5 py-2 font-extrabold text-slate-700 hover:bg-slate-50" onClick={this.download}>Tải dữ liệu hiện tại</button>
+            <button className="rounded-full border border-red-300 px-5 py-2 font-extrabold text-red-700 hover:bg-red-50" onClick={() => confirm('Nạp lại dữ liệu demo? Bản dữ liệu hiện tại được sao lưu trong trình duyệt.') && this.restore()}>Nạp lại dữ liệu demo</button>
           </div>
         </div>
       </div>

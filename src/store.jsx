@@ -4,7 +4,7 @@ import { R } from './lib/rules.js';
 import { recordAudit } from './lib/audit.js';
 import { confetti } from './fx.jsx';
 
-const KEY = 'abc_center_db_react_v1', SKEY = 'abc_center_user_react';
+const KEY = 'abc_center_db_react_v1', SKEY = 'abc_center_user_react', BKEY = 'abc_center_last_backup_react', BACKUP_DAYS = 7;
 const COLS = ['users', 'branches', 'rooms', 'courses', 'terms', 'teachers', 'students', 'classes', 'sessions', 'enrollments', 'payments', 'attendance', 'requests', 'reservations', 'leads'];
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
@@ -41,6 +41,12 @@ export function StoreProvider({ children }) {
   const [user, setUserState] = useState(() => { try { return db.users.find((u) => u.id === sessionStorage.getItem(SKEY)) || null; } catch { return null; } });
   const [toasts, setToasts] = useState([]);
   const [modal, setModal] = useState(null);
+  // Nhắc sao lưu: dữ liệu chỉ nằm trong trình duyệt này, xóa dữ liệu duyệt web là mất. Tính số ngày kể từ lần sao lưu gần nhất (hoặc lần dùng đầu tiên).
+  const [backupAge, setBackupAge] = useState(() => {
+    try { const t = Number(localStorage.getItem(BKEY)); if (!t) { localStorage.setItem(BKEY, String(Date.now())); return 0; } return Math.floor((Date.now() - t) / 864e5); } catch { return 0; }
+  });
+  const [remindHidden, setRemindHidden] = useState(false);
+  useEffect(() => { try { navigator.storage?.persist?.(); } catch { /* xin trình duyệt không tự dọn dữ liệu; bỏ qua nếu không hỗ trợ */ } }, []);
   const snap = useRef(JSON.stringify(db)), userRef = useRef(null); // snap = trạng thái đã lưu gần nhất, dùng để lập nhật ký thay đổi
   userRef.current = user;
 
@@ -98,6 +104,7 @@ export function StoreProvider({ children }) {
   const exportData = useCallback(() => {
     const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `abc-english-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(a.href);
+    try { localStorage.setItem(BKEY, String(Date.now())); } catch { /* bỏ qua */ } setBackupAge(0);
   }, [db]);
   const importData = useCallback(async (file) => {
     try {
@@ -112,6 +119,7 @@ export function StoreProvider({ children }) {
   return (
     <Ctx.Provider value={value}>
       {unsaved && <div className="fixed inset-x-0 top-0 z-[98] flex flex-wrap items-center justify-center gap-3 bg-red-600 px-4 py-2 text-sm font-semibold text-white">⚠️ Dữ liệu CHƯA được lưu vào trình duyệt – có thể mất khi tải lại trang. <button onClick={exportData} className="rounded-lg bg-white px-3 py-1 text-red-700">Sao lưu dữ liệu</button></div>}
+      {user && !unsaved && !remindHidden && backupAge >= BACKUP_DAYS && <div className="fixed inset-x-0 top-0 z-[97] flex flex-wrap items-center justify-center gap-3 bg-amber-500 px-4 py-2 text-sm font-semibold text-white">💾 Đã {backupAge} ngày chưa sao lưu. Dữ liệu chỉ nằm trong trình duyệt này – xóa dữ liệu duyệt web sẽ mất hết. <button onClick={exportData} className="rounded-lg bg-white px-3 py-1 text-amber-700">Sao lưu ngay</button><button onClick={() => setRemindHidden(true)} className="rounded-lg bg-white/20 px-3 py-1 hover:bg-white/30">Để sau</button></div>}
       {children}
       {modal}
       <div className="fixed right-4 bottom-4 z-[99] flex flex-col gap-2">

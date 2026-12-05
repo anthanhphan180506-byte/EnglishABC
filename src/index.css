@@ -1,34 +1,54 @@
 @import "tailwindcss";
 
-/* ABC English – Sắc màu tươi sáng, hiện đại, chuẩn trung tâm Anh ngữ quốc tế.
- * Tông xanh biển tự tin (Royal Blue/Indigo), điểm xuyết cam san hô (Coral) và vàng nắng ấm áp (Sun). */
+/* ABC English – giao diện theo mẫu Figma "English Learning Center Website":
+ * nền kem ấm, chữ Manrope đậm, xanh navy #102A43, san hô #FF654F, vàng nghệ #F7B731, xanh ngọc #4FB3A8,
+ * nút bo tròn dạng viên thuốc, thẻ bo góc lớn, ô nhập nền xám xanh nhạt không viền.
+ * Các thang màu blue/indigo/slate của Tailwind được gán lại sang bảng màu này nên toàn bộ trang quản trị đổi theo. */
 @theme {
-  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
-  --font-display: "Fraunces", "Be Vietnam Pro", Georgia, serif;
+  --font-sans: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-display: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
 
-  --color-brand: #2563eb;
-  --color-brand-hover: #1d4ed8;
-  --color-brand-light: #60a5fa;
-  --color-ink: #0f172a;
-  --color-paper: #f8fafc;
-  --color-clay: #f97316;
-  --color-sun: #f59e0b;
+  --color-brand: #ff654f;
+  --color-brand-hover: #e5523d;
+  --color-brand-light: #ff8671;
+  --color-ink: #102a43;
+  --color-paper: #fffdf8;
+  --color-clay: #ff654f;
+  --color-sun: #f7b731;
+  --color-navy: #102a43;
+  --color-coral: #ff654f;
+  --color-teal-brand: #4fb3a8;
 
-  --color-blue-50: #eff6ff; --color-blue-100: #dbeafe; --color-blue-200: #bfdbfe; --color-blue-300: #93c5fd;
-  --color-blue-400: #60a5fa; --color-blue-500: #3b82f6; --color-blue-600: #2563eb; --color-blue-700: #1d4ed8;
-  --color-blue-800: #1e40af; --color-blue-900: #1e3a8a; --color-blue-950: #172554;
+  /* san hô: màu nhấn chính (nút chính, mục đang chọn, liên kết) */
+  --color-blue-50: #fff4f1; --color-blue-100: #ffe3dd; --color-blue-200: #ffc9be; --color-blue-300: #ffa898;
+  --color-blue-400: #ff8671; --color-blue-500: #ff725e; --color-blue-600: #ff654f; --color-blue-700: #e5523d;
+  --color-blue-800: #d94b38; --color-blue-900: #a83626; --color-blue-950: #6f2218;
 
-  --color-indigo-50: #eef2ff; --color-indigo-100: #e0e7ff; --color-indigo-200: #c7d2fe; --color-indigo-300: #a5b4fc;
-  --color-indigo-400: #818cf8; --color-indigo-500: #6366f1; --color-indigo-600: #4f46e5; --color-indigo-700: #4338ca;
-  --color-indigo-800: #3730a3; --color-indigo-900: #312e81; --color-indigo-950: #1e1b4b;
+  /* navy: các chỗ trước đây dùng chàm/tím */
+  --color-indigo-50: #f0f4f8; --color-indigo-100: #d9e2ec; --color-indigo-200: #bcccdc; --color-indigo-300: #9fb3c8;
+  --color-indigo-400: #829ab1; --color-indigo-500: #627d98; --color-indigo-600: #334e68; --color-indigo-700: #243b53;
+  --color-indigo-800: #1b3149; --color-indigo-900: #102a43; --color-indigo-950: #0a1c2e;
 
-  --color-violet-50: #f5f3ff; --color-violet-100: #ede9fe; --color-violet-200: #ddd6fe; --color-violet-300: #c4b5fd;
-  --color-violet-400: #a78bfa; --color-violet-500: #8b5cf6; --color-violet-600: #7c3aed; --color-violet-700: #6d28d9;
-  --color-violet-800: #5b21b6; --color-violet-900: #4c1d95; --color-violet-950: #2e1065;
+  --color-violet-50: #f0f4f8; --color-violet-100: #d9e2ec; --color-violet-200: #bcccdc; --color-violet-300: #9fb3c8;
+  --color-violet-400: #829ab1; --color-violet-500: #627d98; --color-violet-600: #486581; --color-violet-700: #334e68;
+  --color-violet-800: #243b53; --color-violet-900: #102a43; --color-violet-950: #0a1c2e;
+  --color-purple-50: #f0f4f8; --color-purple-100: #d9e2ec; --color-purple-200: #bcccdc; --color-purple-300: #9fb3c8;
+  --color-purple-400: #829ab1; --color-purple-500: #627d98; --color-purple-600: #486581; --color-purple-700: #334e68;
+  --color-purple-800: #243b53; --color-purple-900: #102a43;
 
-  --color-slate-50: #f8fafc; --color-slate-100: #f1f5f9; --color-slate-200: #e2e8f0; --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8; --color-slate-500: #64748b; --color-slate-600: #475569; --color-slate-700: #334155;
-  --color-slate-800: #1e293b; --color-slate-900: #0f172a; --color-slate-950: #020617;
+  /* xám xanh của mẫu (navy nhạt dần) */
+  --color-slate-50: #f7fafc; --color-slate-100: #f1f5f8; --color-slate-200: #d9e2ec; --color-slate-300: #bcccdc;
+  --color-slate-400: #829ab1; --color-slate-500: #627d98; --color-slate-600: #486581; --color-slate-700: #334e68;
+  --color-slate-800: #243b53; --color-slate-900: #102a43; --color-slate-950: #0a1c2e;
+
+  --color-amber-300: #fad06a; --color-amber-400: #f7b731; --color-amber-500: #eea21a;
+  --color-teal-50: #eef8f6; --color-teal-100: #d3eeea; --color-teal-200: #a9ddd6; --color-teal-300: #7fcac1;
+  --color-teal-400: #62bcb1; --color-teal-500: #4fb3a8; --color-teal-600: #3a9a8f; --color-teal-700: #2f7d74;
+  --color-teal-800: #2a645d; --color-teal-900: #254f4a;
+  --color-rose-600: #d94b38; --color-rose-700: #b93b2a; --color-red-600: #d94b38; --color-red-700: #b93b2a;
+
+  --radius-4xl: 2rem;
+  --shadow-soft: 0 10px 30px -12px rgba(16, 42, 67, .18);
 
   --animate-fade-in: fade-in .3s ease-out both;
   --animate-fade-up: fade-up .5s cubic-bezier(.16, 1, .3, 1) both;
@@ -72,48 +92,43 @@ html { scroll-behavior: smooth; }
 body {
   font-family: var(--font-sans);
   background-color: var(--color-paper);
-  background-image: 
-    radial-gradient(at 10% 20%, rgba(59, 130, 246, 0.05) 0px, transparent 50%),
-    radial-gradient(at 90% 10%, rgba(245, 158, 11, 0.04) 0px, transparent 50%),
-    radial-gradient(at 80% 80%, rgba(99, 102, 241, 0.04) 0px, transparent 50%);
-  background-attachment: fixed;
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, .font-display {
+h1, h2, h3, .font-display {
   font-family: var(--font-display);
-  font-variation-settings: "SOFT" 50;
-  letter-spacing: -.02em;
+  font-weight: 800;
+  letter-spacing: -.03em;
 }
 
 ::selection {
-  background: #bfdbfe;
-  color: #1e3a8a;
+  background: #ffc9be;
+  color: #102a43;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-brand);
+  outline: 2px solid var(--color-coral);
   outline-offset: 2px;
 }
 
 /* Hiệu ứng nền kính & đổ bóng nhẹ nhàng */
 .glass-card {
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(226, 232, 240, 0.85);
+  border: 1px solid #e6edf3;
   box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 2px 6px -1px rgba(15, 23, 42, 0.02);
 }
 
 .gradient-text {
-  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 50%, #7c3aed 100%);
+  background: linear-gradient(135deg, #ff654f 0%, #ff8671 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .highlight {
-  background: linear-gradient(transparent 65%, rgba(254, 240, 138, 0.75) 65% 95%, transparent 95%);
+  background: linear-gradient(transparent 65%, rgba(247, 183, 49, 0.6) 65% 95%, transparent 95%);
 }
 
 /* Thanh cuộn hiện đại mảnh mai */
@@ -125,11 +140,11 @@ h1, h2, .font-display {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #bcccdc;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #829ab1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -144,4 +159,48 @@ h1, h2, .font-display {
 @media print {
   .no-print { display: none !important; }
   body { background: #fff !important; }
+}
+
+@layer components {
+/* ===== Cổng công khai – theo mẫu Figma ===== */
+.abc-public { background:#fffdf8; color:#102a43; font-family:var(--font-sans); }
+.abc-wrap { width:min(1200px, 100% - 2.5rem); margin-inline:auto; }
+.abc-header { position:sticky; top:0; z-index:30; padding:1rem 0; background:linear-gradient(#fffdf8 70%, transparent); }
+.abc-logo { display:grid;place-items:center;width:40px;height:40px;border-radius:9999px;background:#ff654f;color:white;font-size:20px;font-weight:800; }
+.abc-navpill { display:flex;align-items:center;gap:.25rem;padding:.35rem;border-radius:9999px;background:#fff;border:1px solid #e6edf3;box-shadow:0 6px 20px -10px #102a4333; }
+.abc-navpill a { padding:.5rem 1rem;border-radius:9999px;font-size:.8rem;font-weight:700;color:#102a43;transition:background .2s; }
+.abc-navpill a:hover { background:#f1f5f8;text-decoration:none; }
+.abc-hero { position:relative; background:radial-gradient(60% 50% at 10% 0%, #fff0e6 0%, transparent 70%), radial-gradient(40% 40% at 100% 20%, #fff4d6 0%, transparent 70%), #fffdf8; }
+.abc-hero-title { font-size:clamp(2.8rem,7vw,5.4rem); font-weight:800; line-height:.98; letter-spacing:-.06em; color:#102a43; }
+.abc-hero-title .hl { position:relative; display:inline-block; color:#ff654f; }
+.abc-hero-title .hl::after { content:""; position:absolute; left:0; right:0; bottom:-.12em; height:.12em; border-radius:9999px; background:#f7b731; }
+.abc-pill { display:inline-flex;align-items:center;gap:.5rem;padding:.45rem .9rem;border-radius:9999px;background:#ffe9e4;color:#ff654f;font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;border:1px solid #ffd3ca; }
+.abc-pill::before { content:"";width:.45rem;height:.45rem;border-radius:9999px;background:#ff654f; }
+.abc-eyebrow { color:#ff654f;font-size:.74rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:.8rem; }
+.abc-heading { font-size:clamp(2rem,4.4vw,3.2rem);font-weight:800;line-height:1.08;letter-spacing:-.045em;color:#102a43; }
+.abc-primary,.abc-secondary { display:inline-flex;align-items:center;justify-content:center;gap:.6rem;border-radius:9999px;padding:.85rem 1.5rem;font-size:.875rem;font-weight:800;cursor:pointer;transition:background .2s,transform .2s,box-shadow .2s; }
+.abc-primary { background:#ff725e;color:#fff; }
+.abc-primary:hover { background:#ff654f;transform:translateY(-2px);box-shadow:0 10px 22px -8px #ff654f99; }
+.abc-primary.navy { background:#102a43; } .abc-primary.navy:hover { background:#243b53;box-shadow:0 10px 22px -8px #102a4388; }
+.abc-secondary { background:#fff;color:#102a43;border:1px solid #d9e2ec; }
+.abc-secondary:hover { background:#f1f5f8;transform:translateY(-2px); }
+.abc-secondary:disabled { opacity:.5;cursor:not-allowed;transform:none; }
+.abc-section { padding:clamp(3.5rem,7vw,6rem) 0;scroll-margin-top:92px; }
+.abc-soft { background:#f1f5f8; }
+.abc-card { background:white;border:1px solid #e6edf3;border-radius:2rem;box-shadow:0 8px 30px -18px #102a4340; }
+.abc-hover { transition:transform .25s,box-shadow .25s; }
+.abc-hover:hover { transform:translateY(-6px);box-shadow:0 18px 36px -16px #102a4344; }
+.abc-tile { display:grid;place-items:center;width:3.5rem;height:3.5rem;border-radius:1.1rem;color:#fff;font-size:1.3rem;font-weight:800; }
+.abc-tile-0 { background:#ff725e; } .abc-tile-1 { background:#f7b731;color:#102a43; } .abc-tile-2 { background:#4fb3a8; }
+.abc-navy { background:#102a43;color:#fff; }
+.abc-glass { background:#ffffff10;border:1px solid #ffffff1f;border-radius:1.5rem; }
+.abc-hero-art { position:relative;min-height:440px;display:grid;place-items:center;isolation:isolate; }
+.abc-frame { position:relative;width:min(420px,88%);aspect-ratio:4/5;border-radius:3rem;background:#f7b731;transform:rotate(3deg);padding:.9rem; }
+.abc-frame-in { width:100%;height:100%;border-radius:2.3rem;overflow:hidden;transform:rotate(-3deg);background:linear-gradient(160deg,#fff4ee,#ffe3dd 45%,#d3eeea);display:grid;place-items:center;position:relative; }
+.abc-chip { position:absolute;display:flex;align-items:center;gap:.5rem;border-radius:1.2rem;background:#fff;padding:.7rem 1rem;font-size:.78rem;font-weight:800;color:#102a43;box-shadow:0 12px 28px -12px #102a4355; }
+.abc-badge-round { position:absolute;display:grid;place-items:center;width:6.2rem;height:6.2rem;border-radius:9999px;background:#4fb3a8;color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.06em;text-align:center;line-height:1.2;transform:rotate(12deg); }
+.abc-float { animation:float 4s ease-in-out infinite; }
+.abc-public a:hover { text-decoration:underline; text-underline-offset:4px; }
+.abc-public a.abc-primary:hover,.abc-public a.abc-secondary:hover,.abc-public .abc-navpill a:hover { text-decoration:none; }
+@media(max-width:480px){.abc-hero-art{min-height:340px}.abc-chip{padding:.5rem .7rem;font-size:.68rem}}
 }

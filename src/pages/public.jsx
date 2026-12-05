@@ -1,1008 +1,65 @@
 import { useState } from 'react';
 import { useStore } from '../store.jsx';
-import { Btn, LinkBtn, Fld, In, Sel } from '../ui.jsx';
-import { Reveal, CountUp, useScrolled, confetti } from '../fx.jsx';
+import { Fld, In, Sel } from '../ui.jsx';
+import { Reveal, CountUp, confetti } from '../fx.jsx';
 import { R, U, CFG } from '../lib/rules.js';
 import { by, vnd, dmy, ROLE } from '../lib/util.js';
-
-export const SLOGAN = 'Nói tự tin, bắt đầu từ hôm nay.';
-
-/* ── Icon wrapper ───────────────────────────────────────────────── */
-const Ic = ({ name, className = '' }) => <i className={`fa-solid fa-${name} ${className}`} aria-hidden />;
-
-/* ── Real image with fallback ───────────────────────────────────── */
-const RealImg = ({ src, alt, className = '', fallbackIcon = 'graduation-cap', fallbackBg = 'bg-slate-100' }) => {
-  const [err, setErr] = useState(false);
-  if (err || !src) {
-    return (
-      <div className={`flex items-center justify-center text-slate-400 ${fallbackBg} ${className}`}>
-        <Ic name={fallbackIcon} className="text-2xl opacity-60" />
-      </div>
-    );
+export const SLOGAN = 'Learn Today, Lead Tomorrow.';
+const Ic = ({name, className = ''}) => <i className={`fa-solid fa-${name} ${className}`} aria-hidden="true" />;
+const Logo = ({light}) => <a href="#/" className="flex items-center gap-2.5 no-underline"><span className="abc-logo">A</span><b className={`text-[1.35rem] font-extrabold tracking-tighter ${light ? 'text-white' : 'text-slate-900'}`}>abc english.</b></a>;
+const nav = [['ve-chung-toi','Giới thiệu'],['khoa-hoc','Khóa học'],['lop-mo','Lịch khai giảng'],['giang-vien','Giáo viên'],['chi-nhanh','Cơ sở']];
+const scrollTo = id => document.getElementById(id)?.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+const SectionTitle = ({eyebrow,title,desc,light}) => <Reveal className="mb-10 max-w-2xl"><p className="abc-eyebrow">{eyebrow}</p><h2 className={`abc-heading ${light ? '!text-white' : ''}`}>{title}</h2>{desc && <p className={`mt-4 leading-relaxed ${light ? 'text-slate-300' : 'text-slate-600'}`}>{desc}</p>}</Reveal>;
+function LeadForm({selection}) {
+  const {db,commit,toast} = useStore();
+  const [course,setCourse] = useState(selection.course || '');
+  const [branch,setBranch] = useState(selection.branch || '');
+  const [err,setErr] = useState('');
+  function submit(e){
+    e.preventDefault(); const form=e.currentTarget, fd=new FormData(form);
+    const name=String(fd.get('name')||'').trim(), phone=String(fd.get('phone')||'').replace(/\s/g,'');
+    if(!name || !/^0[0-9]{9,10}$/.test(phone) || !db.courses.some(c=>c.name===course) || !db.branches.some(b=>b.name===branch)){setErr('Vui lòng kiểm tra họ tên, số điện thoại, khóa học và cơ sở.');return;}
+    const note=[selection.classCode ? `Quan tâm lớp ${selection.classCode}` : '',String(fd.get('note')||'').trim()].filter(Boolean).join(' · ');
+    db.leads.push({id:U.id('ld'),name,phone,course,branch,note,status:'Mới',createdAt:U.today()});
+    if(commit('Gửi yêu cầu tư vấn')){form.reset();setCourse('');setBranch('');setErr('');toast('Đã lưu yêu cầu tư vấn trên trình duyệt này.','ok');confetti();}
   }
-  return <img src={src} alt={alt} className={className} onError={() => setErr(true)} loading="lazy" />;
-};
+  return <form onSubmit={submit} className="rounded-[2rem] bg-white p-6 text-slate-900 shadow-2xl shadow-slate-900/20 md:p-8"><h3 className="mb-5 text-2xl font-extrabold tracking-tight text-slate-900">Đăng ký nhận tư vấn</h3><Fld label="Họ và tên"><In name="name" required maxLength={100} placeholder="Nhập họ tên" /></Fld><Fld label="Số điện thoại"><In name="phone" required type="tel" placeholder="09xxxxxxxx" /></Fld><Fld label="Khóa học quan tâm"><Sel required value={course} onChange={e=>setCourse(e.target.value)} options={db.courses.map(c=>[c.name,c.name])} ph="Chọn khóa học" /></Fld><Fld label="Cơ sở"><Sel required value={branch} onChange={e=>setBranch(e.target.value)} options={db.branches.map(b=>[b.name,b.name])} ph="Chọn cơ sở" /></Fld>{selection.classCode && <p className="mb-3 rounded-2xl bg-amber-300/20 px-4 py-2 text-sm font-semibold text-slate-800">Lớp quan tâm: {selection.classCode} (chưa giữ chỗ)</p>}<Fld label="Mục tiêu học tập (không bắt buộc)"><In name="note" maxLength={500} placeholder="Bạn muốn cải thiện kỹ năng nào?" /></Fld>{err && <p role="alert" className="mb-3 text-sm font-bold text-red-600">{err}</p>}<button className="abc-primary navy w-full" type="submit">Nhận tư vấn ngay <Ic name="arrow-right" /></button><p className="mt-3 text-xs text-slate-500">Bản demo: dữ liệu chỉ lưu trên trình duyệt này, không gửi đến máy chủ. Vui lòng dùng thông tin mẫu.</p></form>;
+}
+export function Landing(){
+ const {db,user}=useStore(); const [menu,setMenu]=useState(false), [selection,setSelection]=useState({key:0});
+ const open=db.classes.filter(c=>c.status==='Mở đăng ký');
+ const teachers=db.teachers.filter(t=>t.status==='Đang dạy');
+ const stats=[[db.branches.length,'Cơ sở đào tạo'],[db.courses.length,'Chương trình học'],[teachers.length,'Giáo viên đang dạy'],[db.enrollments.filter(e=>e.status==='Hoàn thành').length,'Lượt hoàn thành khóa']];
+ const consult=(course='',branch='',classCode='')=>{setSelection(s=>({key:s.key+1,course,branch,classCode}));scrollTo('tu-van');};
+ const jump=(id)=>(e)=>{e.preventDefault();setMenu(false);scrollTo(id);};
+ const method=[['users','Lớp nhỏ, nhiều tương tác',`Tối đa ${CFG.maxStudents} học viên mỗi lớp để giáo viên theo sát từng người.`],['route','Lộ trình rõ ràng','Chọn khóa theo cấp độ và mục tiêu, mở lớp theo chu kỳ 3 tháng.'],['arrows-rotate','Linh hoạt khi bận','Hỗ trợ chuyển lớp, bảo lưu và học bù theo quy định của trung tâm.'],['chart-line','Theo sát tiến bộ','Điểm danh từng buổi, công nợ và báo cáo minh bạch.']];
+ return <div className="abc-public animate-fade-in">
+ <header className="abc-header"><div className="abc-wrap"><div className="flex items-center justify-between gap-4"><Logo/><nav aria-label="Điều hướng chính" className="abc-navpill hidden lg:flex">{nav.map(([id,label])=><a key={id} href={`#${id}`} onClick={jump(id)}>{label}</a>)}</nav><div className="flex items-center gap-2"><a className="abc-primary navy !px-5 !py-3" href={user?'#/app':'#/login'}>{user?'Vào hệ thống':'Đăng nhập'} <Ic name="arrow-right"/></a><button className="abc-secondary !px-4 lg:hidden" aria-label="Menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}><Ic name={menu?'xmark':'bars'}/></button></div></div>{menu&&<nav className="mt-3 grid gap-1 rounded-3xl border border-slate-200 bg-white p-3 lg:hidden" aria-label="Điều hướng di động">{nav.map(([id,label])=><a key={id} className="rounded-full px-4 py-2 font-bold" href={`#${id}`} onClick={jump(id)}>{label}</a>)}</nav>}</div></header>
 
-/* ── Logo thương hiệu ABC English ───────────────────────────────── */
-const Logo = ({ dark }) => (
-  <a href="#/" className={`flex items-center gap-2.5 font-bold no-underline ${dark ? 'text-white' : 'text-slate-900'}`}>
-    <span className="flex size-10 items-center justify-center rounded-xl bg-red-600 font-display text-2xl font-black text-white shadow-md shadow-red-600/30">
-      A
-    </span>
-    <span className="font-display leading-tight">
-      <span className="block text-2xl font-black tracking-tight text-red-600">ABC ENGLISH</span>
-      <span className={`block text-[10px] font-bold tracking-widest uppercase ${dark ? 'text-slate-300' : 'text-slate-500'}`}>
-        Trung tâm đào tạo tiếng Anh
-      </span>
-    </span>
-  </a>
-);
+ <section className="abc-hero" id="ve-chung-toi"><div className="abc-wrap grid items-center gap-12 pb-16 pt-8 md:pb-24 lg:grid-cols-[1.05fr_1fr]"><div className="animate-fade-up"><span className="abc-pill">Học hôm nay · Dẫn đầu ngày mai</span><h1 className="abc-hero-title mt-7">Learn Today,<br/>Lead<br/><span className="hl">Tomorrow.</span></h1><p className="mt-8 max-w-xl text-lg leading-relaxed text-slate-600">Khơi mở tiềm năng tiếng Anh qua lộ trình phù hợp, lớp học tương tác tối đa {CFG.maxStudents} học viên và sự đồng hành của giáo viên tận tâm.</p><div className="mt-9 flex flex-wrap gap-3"><button className="abc-primary !px-7 !py-4" onClick={()=>consult()}>Nhận tư vấn miễn phí <Ic name="arrow-right"/></button><a href="#khoa-hoc" onClick={jump('khoa-hoc')} className="abc-secondary !px-7 !py-4">Khám phá khóa học</a></div><div className="mt-10 flex items-center gap-4"><div className="flex -space-x-3">{['bg-blue-500','bg-amber-400 !text-slate-900','bg-teal-500'].map((c,i)=><span key={i} className={`grid size-11 place-items-center rounded-full border-[3px] border-paper text-xs font-extrabold text-white ${c}`}>{['A','B','C'][i]}</span>)}</div><p className="text-sm font-semibold leading-snug text-slate-600"><b className="text-slate-900">{db.branches.length} cơ sở · {teachers.length} giáo viên</b><br/>Lớp nhỏ · Lộ trình rõ ràng · Học bù theo quy định</p></div></div>
+ <div className="abc-hero-art animate-fade-up" aria-label="Minh họa học tiếng Anh"><div className="abc-frame"><div className="abc-frame-in"><div className="relative grid place-items-center"><span className="absolute size-56 rounded-full bg-white/60"/><span className="relative grid size-40 place-items-center rounded-[2.2rem] bg-slate-900 text-6xl text-amber-400 shadow-2xl shadow-slate-900/30 -rotate-6"><Ic name="graduation-cap"/></span><span className="absolute -bottom-10 -right-8 grid size-20 place-items-center rounded-3xl bg-blue-500 text-3xl text-white shadow-xl rotate-12"><Ic name="comments"/></span><span className="absolute -left-12 -top-4 grid size-16 place-items-center rounded-2xl bg-teal-500 text-2xl text-white shadow-xl -rotate-12"><Ic name="book-open"/></span></div></div>
+ <div className="abc-chip abc-float -left-8 top-12"><Ic name="wand-magic-sparkles" className="text-blue-500"/>100% tương tác</div>
+ <div className="abc-badge-round -right-6 top-24 abc-float" style={{animationDelay:'1s'}}>LỚP NHỎ<br/>≤ {CFG.maxStudents} HV</div>
+ <div className="absolute inset-x-4 -bottom-6 flex items-center justify-between gap-3 rounded-3xl bg-white p-4 shadow-2xl shadow-slate-900/15" style={{transform:'rotate(-3deg)'}}><div><p className="text-[0.65rem] font-extrabold uppercase tracking-widest text-blue-500">{open.length?'Lớp đang mở đăng ký':'Lớp học hôm nay'}</p><p className="mt-1 text-sm font-extrabold text-slate-900">{open.length?by(db,'courses',open[0].courseId).name:'Speak with confidence'}</p></div><button aria-label="Nhận tư vấn" onClick={()=>consult(open.length?by(db,'courses',open[0].courseId).name:'', '', open[0]?.code||'')} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-slate-900 text-white transition hover:bg-blue-500"><Ic name="arrow-right"/></button></div></div></div></div></section>
 
-/* ── Form đăng ký nhận tư vấn lộ trình & học phí ───────────────── */
-function LeadForm({ compact, buttonText = 'ĐĂNG KÝ TƯ VẤN NGAY' }) {
-  const { db, commit, toast } = useStore();
-  const submit = (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    db.leads.push({
-      id: U.id('ld'),
-      name: fd.get('name').trim(),
-      phone: fd.get('phone').trim(),
-      course: fd.get('course'),
-      branch: fd.get('branch') || '',
-      note: fd.get('note')?.trim() ?? '',
-      status: 'Mới',
-      createdAt: U.today()
-    });
-    if (commit('Gửi yêu cầu tư vấn')) {
-      e.target.reset();
-      toast('Đã gửi thành công! ABC sẽ gọi lại cho bạn trong vòng 24h.', 'ok');
-      confetti();
-    }
-  };
+ <section id="khoa-hoc" className="abc-section"><div className="abc-wrap"><div className="mb-10 grid items-end gap-6 lg:grid-cols-2"><Reveal><p className="abc-eyebrow">Chương trình học</p><h2 className="abc-heading">Một lộ trình đúng,<br/>vạn cơ hội mới.</h2></Reveal><Reveal delay={80}><p className="max-w-md text-slate-600 leading-relaxed lg:ml-auto">Từ tiếng Anh thiếu nhi, giao tiếp đến luyện thi IELTS: chọn khóa theo mục tiêu và trình độ của riêng bạn.</p></Reveal></div><div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{db.courses.map((c,i)=><Reveal key={c.id} delay={i%3*70} className="h-full"><article className="abc-card abc-hover flex h-full flex-col p-7"><div className="flex items-start justify-between"><span className={`abc-tile abc-tile-${i%3}`}><Ic name={['puzzle-piece','comments','globe','book-open','pen-nib','graduation-cap'][i%6]}/></span><span className="text-xs font-bold text-slate-400">{String(i+1).padStart(2,'0')}</span></div><p className="mt-6 text-xs font-extrabold uppercase tracking-widest text-blue-500">{c.code} · {c.sessions} buổi</p><h3 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900">{c.name}</h3><p className="mt-3 flex-1 text-sm leading-relaxed text-slate-600">{c.desc}</p><div className="mt-6 flex items-center justify-between gap-3"><b className="text-lg font-extrabold text-slate-900">{vnd(c.fee)}</b><button className="flex cursor-pointer items-center gap-2 text-sm font-extrabold text-slate-900" onClick={()=>consult(c.name)}>Tư vấn <span className="grid size-8 place-items-center rounded-full bg-slate-100"><Ic name="arrow-right" className="text-xs"/></span></button></div></article></Reveal>)}</div></div></section>
 
-  return (
-    <form onSubmit={submit} className="space-y-3.5">
-      <Fld label="Họ và tên của bạn *">
-        <In required name="name" placeholder="Ví dụ: Nguyễn Văn An" className="h-11 rounded-lg" />
-      </Fld>
-      <Fld label="Số điện thoại nhận tư vấn *">
-        <In required name="phone" type="tel" pattern="0[0-9]{9,10}" placeholder="Ví dụ: 0912 345 678" className="h-11 rounded-lg" />
-      </Fld>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Fld label="Khóa học quan tâm">
-          <Sel name="course" options={db.courses.map((c) => [c.name, c.name])} className="h-11 rounded-lg" />
-        </Fld>
-        <Fld label="Cơ sở gần bạn">
-          <Sel name="branch" options={db.branches.map((b) => [b.name, b.name])} className="h-11 rounded-lg" />
-        </Fld>
-      </div>
-      {!compact && (
-        <Fld label="Mục tiêu của bạn (tùy chọn)">
-          <In name="note" placeholder="Ví dụ: Cần đạt 6.5 trong 6 tháng, đi làm..." className="h-11 rounded-lg" />
-        </Fld>
-      )}
-      <button
-        type="submit"
-        className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-600 py-3.5 text-base font-black text-white shadow-lg shadow-red-600/40 hover:bg-red-700 active:scale-[.98] transition-all"
-      >
-        <Ic name="paper-plane" /> {buttonText}
-      </button>
-      <p className="text-center text-xs text-slate-500">
-        🔒 Thông tin của bạn được bảo mật tuyệt đối theo cam kết của ABC English.
-      </p>
-    </form>
-  );
+ <section id="phuong-phap" className="abc-navy"><div className="abc-wrap abc-section grid items-center gap-12 lg:grid-cols-[1fr_1.15fr]"><Reveal><p className="abc-eyebrow !text-amber-400">Phương pháp ABC</p><h2 className="abc-heading !text-white">Học bằng trải nghiệm. Tiến bộ bằng niềm vui.</h2><p className="mt-5 max-w-md leading-relaxed text-slate-300">Mỗi buổi học là một hành trình khám phá: học viên được nói, được thử, được sai và tự tin trưởng thành.</p><button className="abc-primary !bg-amber-400 !text-slate-900 mt-8 !px-7 !py-4" onClick={()=>consult()}>Trải nghiệm phương pháp <Ic name="arrow-right"/></button></Reveal><div className="grid gap-4 sm:grid-cols-2">{method.map(([ic,t,d],i)=><Reveal key={t} delay={i*70}><div className="abc-glass h-full p-6"><span className="grid size-11 place-items-center rounded-2xl bg-white/10 text-amber-400"><Ic name={ic}/></span><p className="mt-4 text-xs font-bold text-slate-400">{String(i+1).padStart(2,'0')}</p><h3 className="mt-1 text-xl font-extrabold tracking-tight text-white">{t}</h3><p className="mt-2 text-sm leading-relaxed text-slate-300">{d}</p></div></Reveal>)}</div></div></section>
+
+ <section id="lop-mo" className="abc-section"><div className="abc-wrap"><SectionTitle eyebrow="Lịch khai giảng" title="Các lớp đang nhận đăng ký" desc={`Lớp mở khi đủ ${CFG.minStudents} học viên xác nhận; xác nhận chỗ khi đóng tối thiểu ${CFG.minPaidPct*100}% học phí.`}/><div className="abc-card overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{['Lớp','Khóa học','Cơ sở','Lịch học','Khai giảng','Chỗ trống','Học phí',''].map(h=><th key={h} className="whitespace-nowrap bg-slate-100 p-4 text-xs font-extrabold uppercase tracking-wider text-slate-500">{h}</th>)}</tr></thead><tbody>{open.map(c=>{const course=by(db,'courses',c.courseId), branch=by(db,'branches',c.branchId), seats=Math.max(0,CFG.maxStudents-R.live(db,c.id).length);return <tr key={c.id} className="border-t border-slate-100"><td className="p-4 font-extrabold">{c.code}</td><td className="p-4">{course.name}</td><td className="p-4">{branch.name}</td><td className="whitespace-nowrap p-4">{R.scheduleText(c)}</td><td className="p-4">{dmy(c.startDate)}</td><td className="p-4 font-bold">{seats}</td><td className="whitespace-nowrap p-4">{vnd(course.fee)}</td><td className="p-4"><button className="abc-secondary whitespace-nowrap !px-4 !py-2 text-xs" disabled={!seats} onClick={()=>consult(course.name,branch.name,c.code)}>{seats?'Tư vấn lớp':'Hết chỗ'}</button></td></tr>})}{!open.length&&<tr><td colSpan={8} className="p-8 text-center text-slate-500">Chưa có lớp mở đăng ký. Bạn có thể gửi yêu cầu tư vấn.</td></tr>}</tbody></table></div></div></section>
+
+ <section id="hoc-vien" className="abc-wrap pb-6"><div className="grid overflow-hidden rounded-[2.5rem] lg:grid-cols-2"><div className="bg-blue-100 p-8 md:p-14"><p className="abc-eyebrow">Những con số biết nói</p><h2 className="abc-heading">Hơn cả một lớp học.</h2><p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-600">Các chỉ số tính trực tiếp từ dữ liệu hệ thống. Dữ liệu khởi tạo là dữ liệu minh họa, không phải thành tích đã được xác minh.</p><div className="mt-9 grid grid-cols-2 gap-x-6 gap-y-8">{stats.map(([n,label])=><div key={label}><b className="block text-4xl font-extrabold tracking-tighter text-blue-500 md:text-5xl"><CountUp to={n}/></b><span className="text-sm font-semibold text-slate-600">{label}</span></div>)}</div></div><div className="flex flex-col justify-between bg-teal-500 p-8 text-white md:p-14"><span className="text-6xl font-extrabold leading-none text-white/40">“</span><p className="text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">Học hôm nay – Dẫn đầu ngày mai. Mỗi buổi học là một bước tiến tới tự tin.</p><div className="mt-8 flex items-center justify-between gap-4"><div><b className="block">Learn Today, Lead Tomorrow.</b><span className="text-sm text-white/80">Phương châm của Trung tâm ABC English</span></div><span className="text-amber-300">{[0,1,2,3,4].map(i=><Ic key={i} name="star"/>)}</span></div></div></div></section>
+
+ <section id="giang-vien" className="abc-section"><div className="abc-wrap"><SectionTitle eyebrow="Người đồng hành" title="Đội ngũ giáo viên ABC" desc="Thông tin từ danh mục giáo viên của hệ thống demo."/><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{teachers.map((t,i)=><Reveal key={t.id} delay={i%3*70}><div className="abc-card abc-hover flex items-center gap-4 p-5"><span className={`abc-tile abc-tile-${i%3} !size-14 !rounded-full text-xl`}>{t.name.split(' ').at(-1)?.[0]}</span><div><h3 className="font-extrabold tracking-tight text-slate-900">{t.name}</h3><p className="mt-0.5 text-sm text-slate-600">{t.specialty}</p></div></div></Reveal>)}</div></div></section>
+
+ <section id="tu-van" className="abc-wrap pb-20"><div className="relative overflow-hidden rounded-[2.5rem] bg-blue-500 p-8 md:p-14"><span className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full border-[28px] border-white/10"/><div className="relative grid items-center gap-10 lg:grid-cols-2"><Reveal><p className="text-xs font-extrabold uppercase tracking-[.14em] text-white/70">Bắt đầu hôm nay</p><h2 className="mt-3 text-4xl font-extrabold leading-[1.05] tracking-tighter text-white md:text-5xl">Sẵn sàng nói tiếng Anh thật tự tin?</h2><p className="mt-5 max-w-sm leading-relaxed text-white/85">Chọn khóa học và cơ sở phù hợp để nhận tư vấn lộ trình. Nhân viên ghi danh có thể xem yêu cầu trong bản demo trên cùng trình duyệt.</p><div className="mt-6 space-y-2.5 font-semibold text-white">{['Lộ trình theo trình độ','Lịch học rõ ràng','Hỗ trợ chuyển lớp, bảo lưu và học bù theo quy định'].map(x=><p key={x}><Ic name="circle-check" className="mr-2 text-amber-300"/>{x}</p>)}</div></Reveal><LeadForm key={selection.key} selection={selection}/></div></div></section>
+
+ <section id="chi-nhanh" className="abc-section !pt-0"><div className="abc-wrap"><SectionTitle eyebrow="Cơ sở đào tạo" title="ABC gần bạn hơn" desc="Thông tin cơ sở được lấy từ danh mục demo."/><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{db.branches.map((b,i)=><div key={b.id} className="abc-card abc-hover p-6"><span className={`abc-tile abc-tile-${i%3} !size-11 !rounded-2xl text-lg`}><Ic name="location-dot"/></span><h3 className="mt-4 font-extrabold tracking-tight text-slate-900">{b.name}</h3><p className="mt-2 text-sm text-slate-600">{b.address}</p><p className="mt-1 text-sm font-semibold text-slate-600">{b.phone}</p><button className="abc-secondary mt-4 !px-4 !py-2 text-xs" onClick={()=>consult('',b.name)}>Chọn cơ sở</button></div>)}</div></div></section>
+
+ <footer className="border-t border-slate-200 bg-paper py-8"><div className="abc-wrap flex flex-wrap items-center justify-between gap-6"><div><Logo/><p className="mt-2 text-xs font-medium text-slate-500">{SLOGAN} · Đồ án DT06 · Dữ liệu minh họa · © {new Date().getFullYear()}</p></div><nav className="flex flex-wrap gap-5 text-sm font-bold text-slate-700">{nav.map(([id,label])=><a key={id} href={`#${id}`} onClick={jump(id)}>{label}</a>)}<a href="#/login">Cổng nội bộ</a></nav></div></footer>
+ </div>;
 }
 
-/* ── Dữ liệu giảng viên tiêu biểu (ảnh chân dung thật từ IELTS Fighter) ── */
-const TEACHERS_HIGHLIGHT = [
-  {
-    name: 'Ms. Băng Thương',
-    title: 'Senior Teacher · 8.5 IELTS',
-    tag: 'Sweet Fighter',
-    exp: '6 năm kinh nghiệm luyện thi',
-    desc: 'Cựu sinh viên ĐH Ngoại Thương, truyền cảm hứng cho hơn 2,000 học viên đạt 7.0+.',
-    img: 'https://w.ladicdn.com/s500x600/5b57f38472976020da8e5611/msthuong-20220927075909-z9llr.jpg'
-  },
-  {
-    name: 'Mr. Hoàng Nam',
-    title: 'Head Teacher · 8.5 IELTS',
-    tag: 'Cheerful Fighter',
-    exp: '8 năm kinh nghiệm giảng dạy',
-    desc: 'Thạc sĩ Ngôn ngữ học ứng dụng, chuyên gia chiến thuật Writing & Speaking thực chiến.',
-    img: 'https://w.ladicdn.com/s500x600/5b57f38472976020da8e5611/mrnam-20220923103600-_ky1x.jpg'
-  },
-  {
-    name: 'Ms. Trang Chuối',
-    title: 'Lead Trainer · 8.0 IELTS',
-    tag: 'Dynamic Fighter',
-    exp: '5 năm kinh nghiệm',
-    desc: 'Phương pháp dạy tương tác, phản xạ nhanh, giúp học viên mất gốc tự tin nói trôi chảy.',
-    img: 'https://w.ladicdn.com/s500x600/5b57f38472976020da8e5611/mstrang-20220927081018-qk4ou.jpg'
-  },
-  {
-    name: 'Ms. Võ Yến Nhi',
-    title: 'Academic Specialist · 8.0 IELTS',
-    tag: 'Positive Fighter',
-    exp: '5 năm kinh nghiệm',
-    desc: 'Chuyên gia xử lý phát âm chuẩn IPA và tư duy logic trong bài đọc Reading.',
-    img: 'https://w.ladicdn.com/s500x600/5b57f38472976020da8e5611/msnhi-20220923103335-h3mex.jpg'
-  }
-];
-
-/* ── Dữ liệu lộ trình học tinh gọn từ 0 - 7.0+ ────────────────── */
-const ROADMAP_STEPS = [
-  {
-    level: 'Basic / Mất gốc',
-    target: '0 - 3.0 / A1',
-    time: '2 - 2.5 tháng',
-    desc: 'Lấy lại nền tảng phát âm chuẩn IPA, ngữ pháp cốt lõi và 800+ từ vựng căn bản hàng ngày.',
-    badge: 'Khởi động'
-  },
-  {
-    level: 'Pre-Foundation',
-    target: '3.0 - 4.5 / A2',
-    time: '2.5 - 3 tháng',
-    desc: 'Làm quen các dạng câu hỏi Speaking Part 1, cách phát triển ý mạch lạc và nghe hiểu hội thoại cơ bản.',
-    badge: 'Xây nền'
-  },
-  {
-    level: 'Bứt phá mục tiêu',
-    target: '4.5 - 5.5 / B1',
-    time: '3 tháng',
-    desc: 'Chiến thuật làm bài Reading & Listening, cách viết đoạn Task 1 & mở rộng ý tưởng Speaking Part 2.',
-    badge: 'Tăng tốc'
-  },
-  {
-    level: 'Chuyên sâu & Luyện đề',
-    target: '5.5 - 6.5 / B2',
-    time: '3 tháng',
-    desc: 'Nâng cấp từ vựng Collocation/Idiom, tối ưu thời gian làm bài, chữa bài viết 1-1 chuyên sâu.',
-    badge: 'Bứt phá'
-  },
-  {
-    level: 'Master Band điểm',
-    target: '7.0+ / C1',
-    time: '2 - 3 tháng',
-    desc: 'Hoàn thiện tư duy học thuật phản biện, làm chủ 4 kỹ năng ở cấp độ du học & định cư quốc tế.',
-    badge: 'Về đích'
-  }
-];
-
-/* ── Gallery bảng vàng bảng điểm IELTS học viên ─────────────────── */
-const HIGHSCORE_STUDENTS = [
-  {
-    name: 'Nguyễn Minh Châu',
-    score: '8.0 IELTS',
-    school: 'ĐH Ngoại Thương',
-    sub: 'L: 8.5 · R: 8.5 · W: 7.5 · S: 7.5',
-    img: 'https://w.ladicdn.com/s650x500/5b57f38472976020da8e5611/hv1-20220301035922.jpg'
-  },
-  {
-    name: 'Trần Quốc Bảo',
-    score: '7.5 IELTS',
-    school: 'ĐH Bách Khoa HN',
-    sub: 'L: 8.0 · R: 7.5 · W: 7.0 · S: 7.0',
-    img: 'https://w.ladicdn.com/s650x500/5b57f38472976020da8e5611/hv2-20220301035922.jpg'
-  },
-  {
-    name: 'Lê Hoàng Yến',
-    score: '7.5 IELTS',
-    school: 'THPT Chu Văn An',
-    sub: 'L: 8.0 · R: 8.0 · W: 7.0 · S: 6.5',
-    img: 'https://w.ladicdn.com/s650x500/5b57f38472976020da8e5611/hv3-20220301035922.jpg'
-  },
-  {
-    name: 'Phạm Đức Anh',
-    score: '8.0 IELTS',
-    school: 'ĐH Kinh Tế Quốc Dân',
-    sub: 'L: 8.5 · R: 8.5 · W: 7.0 · S: 7.5',
-    img: 'https://w.ladicdn.com/s650x500/5b57f38472976020da8e5611/hv4-20220301035922.jpg'
-  },
-  {
-    name: 'Vũ Mai Phương',
-    score: '7.0 IELTS',
-    school: 'ĐH Quốc Gia Hà Nội',
-    sub: 'L: 7.5 · R: 7.0 · W: 6.5 · S: 7.0',
-    img: 'https://w.ladicdn.com/s650x500/5b57f38472976020da8e5611/hv5-20220301035922.jpg'
-  },
-  {
-    name: 'Đặng Tuấn Kiệt',
-    score: '7.5 IELTS',
-    school: 'THPT Kim Liên',
-    sub: 'L: 8.0 · R: 7.5 · W: 7.0 · S: 7.0',
-    img: 'https://w.ladicdn.com/s650x500/5b57f38472976020da8e5611/hv6-20220301035922.jpg'
-  },
-];
-
-/* ══════════════════════════════════════════════════════════════════
-   LANDING PAGE (Cấu trúc chuẩn IELTS Fighter)
-══════════════════════════════════════════════════════════════════ */
-export function Landing() {
-  const { db, user } = useStore();
-  const scrolled = useScrolled(12);
-  const open = db.classes.filter((c) => c.status === 'Mở đăng ký');
-  const jump = (id) => (e) => {
-    e.preventDefault();
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  return (
-    <>
-      {/* ══ 1. HEADER & NAVIGATION ══ */}
-      <header className={`sticky top-0 z-30 transition-all duration-200 ${scrolled ? 'bg-white shadow-md' : 'bg-white/95'}`}>
-        <div className="mx-auto flex h-[74px] max-w-7xl items-center justify-between gap-6 px-5">
-          <Logo />
-
-          <nav className="hidden items-center gap-7 text-sm font-bold text-slate-700 md:flex">
-            <a href="#ve-chung-toi" onClick={jump('ve-chung-toi')} className="hover:text-red-600 transition-colors">Về chúng tôi</a>
-            <a href="#giang-vien" onClick={jump('giang-vien')} className="hover:text-red-600 transition-colors">Giảng viên</a>
-            <a href="#hoc-vien" onClick={jump('hoc-vien')} className="hover:text-red-600 transition-colors">Học viên</a>
-            <a href="#khoa-hoc" onClick={jump('khoa-hoc')} className="hover:text-red-600 transition-colors">Khóa học</a>
-            <a href="#lop-mo" onClick={jump('lop-mo')} className="hover:text-red-600 transition-colors">Lớp mở đăng ký</a>
-            <a href="#chi-nhanh" onClick={jump('chi-nhanh')} className="hover:text-red-600 transition-colors">Cơ sở</a>
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            <a
-              href="#tu-van"
-              onClick={jump('tu-van')}
-              className="hidden items-center gap-2 rounded-full border-2 border-red-600 px-5 py-2 text-sm font-extrabold text-red-600 hover:bg-red-50 transition-colors md:inline-flex"
-            >
-              <Ic name="phone" /> Tư vấn
-            </a>
-            <a
-              href={user ? '#/app' : '#/login'}
-              className="inline-flex items-center gap-2 rounded-full bg-red-600 px-6 py-2.5 text-sm font-black text-white hover:bg-red-700 shadow-md shadow-red-600/30 transition-all active:scale-95"
-            >
-              <Ic name="right-to-bracket" /> {user ? 'Vào hệ thống' : 'Đăng ký'}
-            </a>
-          </div>
-        </div>
-      </header>
-
-      {/* ══ 2. HERO BANNER (Chính xác cấu trúc ảnh 1 IELTS Fighter) ══ */}
-      <section className="relative overflow-hidden bg-amber-400 min-h-[560px]">
-        {/* Nền xanh tháp Big Ben bên phải */}
-        <div
-          className="absolute inset-y-0 right-0 w-full lg:w-[58%] bg-cover bg-center"
-          style={{
-            backgroundImage: 'url("https://w.ladicdn.com/s1440x572/5c7362c6c417ab07e5196b05/gheydt-20201109080812.jpg")',
-            clipPath: 'polygon(12% 0, 100% 0, 100% 100%, 0% 100%)'
-          }}
-        >
-          {/* Lớp phủ xanh đặc trưng */}
-          <div className="absolute inset-0 bg-blue-800/40 mix-blend-multiply" />
-        </div>
-
-        {/* Họa tiết chấm bi & khối hình học */}
-        <div
-          className="pointer-events-none absolute inset-0 opacity-15"
-          style={{ backgroundImage: 'radial-gradient(circle, #000 1.5px, transparent 1.5px)', backgroundSize: '24px 24px' }}
-        />
-        <div className="absolute top-6 left-1/4 size-8 rotate-45 border-4 border-white/40" />
-        <div className="absolute bottom-12 left-12 size-6 rotate-12 border-3 border-white/30" />
-        <div className="absolute top-16 right-[38%] size-7 rounded-full bg-yellow-300/60" />
-
-        <div className="relative mx-auto flex max-w-7xl items-center min-h-[560px] px-5 py-14">
-          {/* CỘT TRÁI: Text & nút kêu gọi hành động */}
-          <div className="w-full max-w-[54%] z-10 animate-slide-in-left">
-            <p className="mb-2 text-xs md:text-sm font-extrabold uppercase tracking-widest text-amber-950">
-              TRUNG TÂM LUYỆN THI TIẾNG ANH ABC
-            </p>
-
-            {/* Badges slogan lớn */}
-            <div className="mb-5 flex flex-col items-start gap-2.5">
-              <div className="-rotate-1 rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-600 px-5 py-2.5 shadow-xl border border-white/30">
-                <span className="font-display text-xl font-black tracking-wide text-white md:text-2xl uppercase">
-                  HỌC PHÍ 89K / GIỜ
-                </span>
-              </div>
-              <div className="rounded-xl bg-red-600 px-6 py-3 shadow-2xl border-2 border-amber-300">
-                <span className="font-display text-2xl font-black text-white md:text-4xl uppercase tracking-tight">
-                  CAM KẾT ĐẦU RA BẰNG VĂN BẢN
-                </span>
-              </div>
-            </div>
-
-            <h1 className="mb-6 font-display text-3xl font-black leading-tight text-slate-900 md:text-5xl">
-              Nói <span className="relative inline-block text-blue-800">tự tin<span className="absolute -bottom-1 left-0 h-2 w-full rounded-full bg-blue-800/30" /></span>,<br />
-              bắt đầu từ <span className="text-red-600">hôm nay.</span>
-            </h1>
-
-            <p className="mb-8 max-w-lg text-base leading-relaxed text-slate-800 font-medium">
-              Lớp học tối đa <b>{CFG.maxStudents} học viên</b>. Giáo viên 8.0+ theo sát từng học viên. Hỗ trợ bảo lưu, đổi lịch và học bù linh hoạt không phát sinh chi phí.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3.5">
-              <a
-                href="#tu-van"
-                onClick={jump('tu-van')}
-                className="inline-flex items-center gap-2.5 rounded-full bg-blue-800 px-8 py-4 text-base font-black text-white shadow-xl shadow-blue-900/40 hover:bg-blue-900 active:scale-95 transition-all cursor-pointer"
-              >
-                <Ic name="phone-volume" /> NHẬN TƯ VẤN & HỌC THỬ MIỄN PHÍ
-              </a>
-              <a
-                href="#khoa-hoc"
-                onClick={jump('khoa-hoc')}
-                className="inline-flex items-center gap-2 rounded-full border-2 border-slate-900 bg-white/90 px-7 py-4 text-base font-bold text-slate-900 hover:bg-white transition-colors cursor-pointer"
-              >
-                Xem các khóa học <Ic name="arrow-right" />
-              </a>
-            </div>
-          </div>
-
-          {/* CỘT PHẢI: Hình ảnh học viên nhận học bổng & chứng chỉ (ảnh thật từ IELTS Fighter) */}
-          <div className="absolute right-0 top-1/2 -translate-y-1/2 hidden w-[48%] lg:flex items-center justify-end pr-4 animate-slide-in-right">
-            <div className="relative">
-              <img
-                src="https://w.ladicdn.com/s1000x750/5b57f38472976020da8e5611/hle_0556-removebg-preview-20211104103950.png"
-                alt="Học viên nhận chứng chỉ IELTS Fighter"
-                className="h-[490px] w-auto max-w-none object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.35)]"
-              />
-              {/* Badge nổi bật góc dưới */}
-              <div className="absolute -bottom-2 -left-6 rounded-2xl bg-white/95 p-3.5 shadow-2xl border border-slate-100 backdrop-blur-sm flex items-center gap-3">
-                <div className="flex size-11 items-center justify-center rounded-xl bg-red-600 text-white font-black text-xl">
-                  <Ic name="award" />
-                </div>
-                <div>
-                  <div className="text-xs font-black text-red-600 uppercase">HỌC BỔNG XUẤT SẮC 100%</div>
-                  <div className="text-xs font-bold text-slate-700">Trao giải thưởng vinh danh đợt mới</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Cắt góc chéo dưới đáy hero */}
-        <div className="absolute bottom-0 left-0 right-0">
-          <svg viewBox="0 0 1440 36" preserveAspectRatio="none" className="w-full" fill="white">
-            <polygon points="0,36 1440,0 1440,36" />
-          </svg>
-        </div>
-      </section>
-
-      {/* ══ 3. DẢI BANNER ẢNH HOẠT ĐỘNG THỰC TẾ (Dưới Hero) ══ */}
-      <section className="bg-white py-6 border-b border-slate-200">
-        <div className="mx-auto max-w-7xl px-5">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[
-              {
-                title: 'Lớp học sĩ số nhỏ',
-                desc: 'Tối đa 15 học viên / lớp',
-                img: 'https://w.ladicdn.com/s700x600/5b57f38472976020da8e5611/lop-hoc-ielts-25-20201005153013.jpg'
-              },
-              {
-                title: 'Học tương tác & thảo luận',
-                desc: 'Nói tiếng Anh tự nhiên',
-                img: 'https://w.ladicdn.com/s550x500/5b57f38472976020da8e5611/30b11c5b-c8a3-4632-a481-4ce53f873209-20221017082126-mfwro.jpg'
-              },
-              {
-                title: 'Workshop bổ trợ hàng tuần',
-                desc: 'Miễn phí cho mọi học viên',
-                img: 'https://st.ebomb.edu.vn/src/ielts-fighter/2020/04/15/workshop-truc-tuyen-ielts-fighter-3.jpg'
-              },
-              {
-                title: 'Cam kết chuẩn đầu ra',
-                desc: 'Học lại miễn phí 100%',
-                img: 'https://w.ladicdn.com/s550x550/5b57f38472976020da8e5611/242-20220224105742.jpg'
-              }
-            ].map((item, idx) => (
-              <div key={idx} className="group relative overflow-hidden rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all">
-                <RealImg src={item.img} alt={item.title} className="h-36 w-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent flex flex-col justify-end p-3 text-white">
-                  <b className="text-xs font-bold leading-tight">{item.title}</b>
-                  <span className="text-[11px] text-amber-300 font-medium">{item.desc}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ══ 4. TẠI SAO NÊN HỌC TẠI ABC? (Chính xác cấu trúc ảnh 2) ══ */}
-      <section id="ve-chung-toi" className="scroll-mt-16 bg-slate-50 py-20">
-        <div className="mx-auto max-w-7xl px-5">
-          <Reveal className="mb-4 text-center">
-            <h2 className="font-display text-3xl font-black text-slate-900 md:text-4xl tracking-tight uppercase">
-              TẠI SAO NÊN HỌC TIẾNG ANH TẠI <span className="text-blue-800">ABC ENGLISH ?</span>
-            </h2>
-            <p className="mt-3 text-base text-slate-600 max-w-2xl mx-auto">
-              Bạn đang muốn tìm một nơi học tiếng Anh chất lượng, không nhàm chán với giá cả phải chăng? Các khóa học tại ABC sẽ giúp bạn điều đó.
-            </p>
-            <div className="mx-auto mt-4 h-1 w-16 rounded-full bg-red-600" />
-          </Reveal>
-
-          {/* 4 khối hiển thị giống ảnh 2 user cung cấp */}
-          <div className="mt-12 grid gap-6 lg:grid-cols-4 items-stretch">
-            {/* Khối 1: Đội ngũ giáo viên (Thẻ xanh đậm + Lưới ảnh giáo viên) */}
-            <Reveal className="h-full">
-              <div className="flex h-full flex-col rounded-3xl bg-blue-800 p-6 text-white shadow-xl shadow-blue-800/20">
-                <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-white/20 text-2xl text-white">
-                  <Ic name="users" />
-                </div>
-                <h3 className="mb-1 text-center font-display text-xl font-black">Đội ngũ giáo viên</h3>
-                <p className="mb-4 text-center text-xs leading-relaxed text-blue-100">
-                  Đội ngũ giáo viên "xịn sò" 8.0+ với hơn 5 năm kinh nghiệm giảng dạy và đầy nhiệt huyết.
-                </p>
-
-                {/* Ảnh dàn giáo viên có điểm 8.0+ / 8.5+ y hệt ảnh 2 */}
-                <div className="mt-auto overflow-hidden rounded-2xl border border-white/20 bg-blue-900/60 p-2 shadow-sm">
-                  <img
-                    src="https://w.ladicdn.com/s650x550/5b57f38472976020da8e5611/dn-1-20220227102608.png"
-                    alt="Đội ngũ giáo viên ABC English 8.0+"
-                    className="w-full rounded-xl object-contain"
-                  />
-                </div>
-              </div>
-            </Reveal>
-
-            {/* Khối 2: Nhiều hoạt động thú vị (Thẻ trắng + ảnh lớp ngồi vòng tròn) */}
-            <Reveal delay={80} className="h-full">
-              <div className="flex h-full flex-col rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-sm">
-                <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-blue-50 text-2xl text-blue-800">
-                  <Ic name="person-running" />
-                </div>
-                <h3 className="mb-1 text-center font-display text-xl font-black text-slate-900">Nhiều hoạt động thú vị</h3>
-                <p className="mb-4 text-center text-xs leading-relaxed text-slate-600">
-                  Luyện tập qua brainstorming, teamwork, outdoor... giúp nhanh chóng "ngấm kiến thức".
-                </p>
-                <div className="mt-auto overflow-hidden rounded-2xl border border-slate-100 shadow-sm">
-                  <img
-                    src="https://w.ladicdn.com/s550x500/5b57f38472976020da8e5611/30b11c5b-c8a3-4632-a481-4ce53f873209-20221017082126-mfwro.jpg"
-                    alt="Hoạt động lớp học vui vẻ tại ABC"
-                    className="h-48 w-full object-cover"
-                  />
-                </div>
-              </div>
-            </Reveal>
-
-            {/* Khối 3: Ảnh tập thể lớp học (Góc trên bên phải ảnh 2) */}
-            <Reveal delay={160} className="h-full">
-              <div className="relative flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 shadow-sm min-h-[320px]">
-                <img
-                  src="https://w.ladicdn.com/s550x500/5b57f38472976020da8e5611/hoc-ielts-o-dau-quan-8-trung-tam-luyen-thi-ielts-fighter-quan-8-4-20220310072423.jpg"
-                  alt="Tập thể lớp học tại trung tâm"
-                  className="h-full w-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent flex flex-col justify-end p-5 text-white">
-                  <b className="font-display text-lg font-bold">Môi trường gắn kết & truyền cảm hứng</b>
-                  <p className="text-xs text-slate-300 mt-1">Học không áp lực, thầy cô như người bạn đồng hành.</p>
-                </div>
-              </div>
-            </Reveal>
-
-            {/* Khối 4: Ảnh học viên nhận chứng chỉ với câu nói Bill Gates (Góc dưới bên phải ảnh 2) */}
-            <Reveal delay={240} className="h-full">
-              <div className="relative flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 shadow-sm min-h-[320px]">
-                <img
-                  src="https://w.ladicdn.com/s550x550/5b57f38472976020da8e5611/242-20220224105742.jpg"
-                  alt="Học viên nhận chứng chỉ hoàn thành khóa học"
-                  className="h-full w-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent flex flex-col justify-end p-5 text-white">
-                  <div className="mb-2 rounded-lg bg-amber-400 px-2.5 py-1 text-slate-950 text-xs font-black inline-block w-max">
-                    "Patience is a KEY element of SUCCESS"
-                  </div>
-                  <b className="font-display text-base font-bold">Cam kết chuẩn đầu ra 100%</b>
-                  <p className="text-xs text-slate-300 mt-1">Đảm bảo mục tiêu cho từng học viên bằng hợp đồng.</p>
-                </div>
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      {/* ══ 5. LỘ TRÌNH HỌC TINH GỌN TỪ 0 - 7.0+ ══ */}
-      <section className="bg-white py-20 border-b border-slate-200">
-        <div className="mx-auto max-w-7xl px-5">
-          <Reveal className="mb-4 text-center">
-            <p className="text-sm font-black uppercase tracking-widest text-red-600">— LỘ TRÌNH TINH GỌN —</p>
-            <h2 className="font-display text-3xl font-black text-slate-900 md:text-4xl tracking-tight">
-              LỘ TRÌNH HỌC TINH GỌN <span className="text-red-600">TỪ 0 - 7.0+</span>
-            </h2>
-            <p className="mt-2 text-slate-600 text-sm max-w-xl mx-auto">
-              Thiết kế theo chuẩn quốc tế, rút ngắn 50% thời gian tự mày mò mà vẫn đảm bảo hiệu quả tối đa.
-            </p>
-            <div className="mx-auto mt-4 h-1 w-16 rounded-full bg-red-600" />
-          </Reveal>
-
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
-            {ROADMAP_STEPS.map((step, idx) => (
-              <Reveal key={idx} delay={idx * 60}>
-                <div className="group relative flex h-full flex-col rounded-2xl border-2 border-slate-200 bg-white p-5 hover:border-red-600 hover:shadow-xl transition-all duration-200">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="flex size-8 items-center justify-center rounded-lg bg-red-100 font-display text-sm font-black text-red-600">
-                      0{idx + 1}
-                    </span>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600">
-                      {step.badge}
-                    </span>
-                  </div>
-
-                  <h3 className="font-display text-base font-black text-slate-900 group-hover:text-red-600 transition-colors">
-                    {step.level}
-                  </h3>
-                  <div className="my-2 inline-block rounded-md bg-amber-50 px-2.5 py-1 text-xs font-black text-amber-800 border border-amber-200">
-                    Mục tiêu: {step.target}
-                  </div>
-                  <p className="text-xs text-slate-500 leading-relaxed flex-1 mb-4">
-                    {step.desc}
-                  </p>
-                  <div className="border-t border-slate-100 pt-3 text-[11px] font-semibold text-slate-400 flex items-center gap-1.5">
-                    <Ic name="clock" /> Thời gian: {step.time}
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-
-          <div className="mt-10 text-center">
-            <a
-              href="#tu-van"
-              onClick={jump('tu-van')}
-              className="inline-flex items-center gap-2 rounded-full bg-red-600 px-8 py-3.5 text-sm font-black text-white shadow-lg shadow-red-600/30 hover:bg-red-700 transition-all cursor-pointer"
-            >
-              <Ic name="calendar-check" /> ĐĂNG KÝ TEST TRÌNH ĐỘ ĐẦU VÀO MIỄN PHÍ
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* ══ 6. GẶP GỠ ĐỘI NGŨ GIÁO VIÊN TRUYỀN CẢM HỨNG ══ */}
-      <section id="giang-vien" className="scroll-mt-16 bg-slate-50 py-20 border-b border-slate-200">
-        <div className="mx-auto max-w-7xl px-5">
-          <Reveal className="mb-4 text-center">
-            <p className="text-sm font-black uppercase tracking-widest text-red-600">— ĐỘI NGŨ CHUYÊN GIA —</p>
-            <h2 className="font-display text-3xl font-black text-slate-900 md:text-4xl tracking-tight">
-              GẶP GỠ <span className="text-blue-800">GIÁO VIÊN TRUYỀN CẢM HỨNG</span>
-            </h2>
-            <p className="mt-3 text-slate-600 text-sm max-w-2xl mx-auto">
-              100% giáo viên có chứng chỉ giảng dạy quốc tế, được tuyển chọn khắt khe và đào tạo liên tục.
-            </p>
-            <div className="mx-auto mt-4 h-1 w-16 rounded-full bg-red-600" />
-          </Reveal>
-
-          {/* 4 Tiêu chí giáo viên chuẩn IELTS Fighter */}
-          <div className="mt-8 mb-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { icon: 'certificate', title: '100% Đạt 8.0+ / CELTA', desc: 'Sở hữu chứng chỉ giảng dạy Anh ngữ theo tiêu chuẩn quốc tế.' },
-              { icon: 'chalkboard-user', title: 'Phương pháp RIPL độc quyền', desc: 'Thông minh, tinh gọn, logic, kích thích tối đa năng lượng học tập.' },
-              { icon: 'graduation-cap', title: 'Học vị cao & Uy tín', desc: 'Là Thạc sĩ, Cử nhân, Du học sinh các trường ĐH danh tiếng.' },
-              { icon: 'heart', title: 'Tận tâm & Nhiệt huyết', desc: 'Chấm chữa bài chi tiết, đồng hành cùng học viên 24/7.' },
-            ].map((crit, i) => (
-              <div key={i} className="flex items-start gap-3 rounded-2xl bg-white p-4.5 border border-slate-200 shadow-xs">
-                <span className="flex size-10 flex-shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600 text-lg">
-                  <Ic name={crit.icon} />
-                </span>
-                <div>
-                  <b className="block text-sm text-slate-900">{crit.title}</b>
-                  <p className="mt-0.5 text-xs text-slate-500 leading-relaxed">{crit.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Danh sách 4 giảng viên tiêu biểu */}
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {TEACHERS_HIGHLIGHT.map((t, idx) => (
-              <Reveal key={idx} delay={idx * 80}>
-                <div className="group overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-                  <div className="relative h-60 overflow-hidden bg-slate-100">
-                    <RealImg
-                      src={t.img}
-                      alt={t.name}
-                      className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <span className="absolute top-3 right-3 rounded-full bg-red-600 px-3 py-1 text-xs font-black text-white shadow-md">
-                      {t.tag}
-                    </span>
-                  </div>
-                  <div className="p-5">
-                    <h3 className="font-display text-lg font-black text-slate-900">{t.name}</h3>
-                    <p className="text-xs font-bold text-red-600 mt-0.5">{t.title}</p>
-                    <p className="text-xs font-semibold text-slate-500 mt-1">{t.exp}</p>
-                    <p className="mt-3 text-xs text-slate-600 leading-relaxed border-t border-slate-100 pt-3">
-                      {t.desc}
-                    </p>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ══ 7. CÁC KHÓA HỌC & BẢNG LỚP ĐANG MỞ (Nghiệp vụ cốt lõi) ══ */}
-      <section id="khoa-hoc" className="scroll-mt-16 bg-white py-20 border-b border-slate-200">
-        <div className="mx-auto max-w-7xl px-5">
-          <Reveal className="mb-4 text-center">
-            <p className="text-sm font-black uppercase tracking-widest text-red-600">— CHƯƠNG TRÌNH ĐÀO TẠO —</p>
-            <h2 className="font-display text-3xl font-black text-slate-900 md:text-4xl tracking-tight">
-              CÁC KHÓA HỌC TẠI <span className="text-red-600">ABC ENGLISH</span>
-            </h2>
-            <p className="mt-2 text-slate-600 text-sm max-w-xl mx-auto">
-              Chương trình đào tạo đa dạng, thiết kế chuyên biệt cho học sinh, sinh viên và người đi làm.
-            </p>
-            <div className="mx-auto mt-4 h-1 w-16 rounded-full bg-red-600" />
-          </Reveal>
-
-          {/* Danh sách khóa học */}
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {db.courses.map((c, i) => {
-              const coursePhotos = [
-                'https://w.ladicdn.com/s600x500/5b57f38472976020da8e5611/hoc-online-20211223075126.jpg',
-                'https://w.ladicdn.com/s600x500/5b57f38472976020da8e5611/mat-goc-3-20211223081418.jpg',
-                'https://w.ladicdn.com/s550x500/5b57f38472976020da8e5611/sach-20210412075245.png',
-                'https://w.ladicdn.com/s550x550/5b57f38472976020da8e5611/lan-phuong-lop-hoc-5-20201005153705.jpg',
-                'https://w.ladicdn.com/s550x500/5b57f38472976020da8e5611/manh-tuong-ielts-fighter-20201127075355.jpg',
-                'https://w.ladicdn.com/s700x600/5b57f38472976020da8e5611/lop-hoc-ielts-25-20201005153013.jpg',
-              ];
-              const img = coursePhotos[i % coursePhotos.length];
-
-              return (
-                <Reveal key={c.id} delay={(i % 3) * 70}>
-                  <div className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-                    <div className="relative h-44 overflow-hidden bg-slate-100">
-                      <RealImg src={img} alt={c.name} className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                      <span className="absolute top-3 left-3 rounded-md bg-red-600 px-2.5 py-1 text-xs font-black text-white shadow-sm">
-                        Mã: {c.code}
-                      </span>
-                      <span className="absolute bottom-3 right-3 rounded-full bg-slate-900/80 backdrop-blur-xs px-3 py-1 text-xs font-bold text-white">
-                        <Ic name="calendar-days" className="mr-1" /> {c.sessions} buổi / khóa
-                      </span>
-                    </div>
-
-                    <div className="flex flex-1 flex-col p-6">
-                      <h3 className="font-display text-xl font-black text-slate-900 group-hover:text-red-600 transition-colors">
-                        {c.name}
-                      </h3>
-                      <p className="mt-2 text-xs text-slate-600 leading-relaxed flex-1">
-                        {c.desc}
-                      </p>
-
-                      <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
-                        <div>
-                          <small className="block text-[11px] font-semibold text-slate-400 uppercase">Học phí trọn khóa</small>
-                          <b className="font-display text-xl font-black text-red-600">{vnd(c.fee)}</b>
-                        </div>
-                        <a
-                          href="#tu-van"
-                          onClick={jump('tu-van')}
-                          className="rounded-xl bg-blue-800 px-4 py-2 text-xs font-extrabold text-white hover:bg-blue-900 transition-colors cursor-pointer"
-                        >
-                          Đăng ký học
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                </Reveal>
-              );
-            })}
-          </div>
-
-          {/* BẢNG LỚP ĐANG MỞ ĐĂNG KÝ (Giữ nguyên toàn bộ logic dữ liệu của hệ thống) */}
-          <div id="lop-mo" className="mt-20 scroll-mt-20">
-            <Reveal>
-              <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-black text-red-600 uppercase">
-                    Đợt tuyển sinh mới nhất
-                  </span>
-                  <h3 className="mt-2 font-display text-2xl font-black text-slate-900 md:text-3xl">
-                    LỚP ĐANG MỞ ĐĂNG KÝ GIỮ CHỖ
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Lớp được xác nhận khai giảng khi đủ {CFG.minStudents} học viên. Giữ chỗ chỉ với từ {CFG.minPaidPct * 100}% học phí.
-                  </p>
-                </div>
-                <div className="text-right">
-                  <span className="text-xs font-bold text-slate-400">Hiện có: </span>
-                  <b className="text-sm font-extrabold text-blue-700">{open.length} lớp đang nhận học viên</b>
-                </div>
-              </div>
-
-              <div className="overflow-auto rounded-2xl border-2 border-slate-200 shadow-sm bg-white">
-                <table className="w-full border-collapse text-sm">
-                  <thead>
-                    <tr className="bg-blue-800 text-white">
-                      {['Mã lớp', 'Khóa đào tạo', 'Cơ sở', 'Lịch học trong tuần', 'Khai giảng', 'Chỗ trống', 'Học phí', 'Thao tác'].map((h) => (
-                        <th key={h} className="px-4 py-3.5 text-left text-xs font-black tracking-wider uppercase whitespace-nowrap">
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {open.length ? (
-                      open.map((c, i) => (
-                        <tr key={c.id} className={`border-t border-slate-100 hover:bg-blue-50/60 transition-colors ${i % 2 === 1 ? 'bg-slate-50/40' : ''}`}>
-                          <td className="px-4 py-3.5 font-black text-blue-800">{c.code}</td>
-                          <td className="px-4 py-3.5 font-bold text-slate-900">{by(db, 'courses', c.courseId).name}</td>
-                          <td className="px-4 py-3.5 text-slate-600">{by(db, 'branches', c.branchId).name}</td>
-                          <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">{R.scheduleText(c)}</td>
-                          <td className="px-4 py-3.5 whitespace-nowrap font-bold text-slate-800">{dmy(c.startDate)}</td>
-                          <td className="px-4 py-3.5">
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800 border border-emerald-200">
-                              <Ic name="circle-check" className="text-emerald-600" />
-                              Còn {CFG.maxStudents - R.live(db, c.id).length} chỗ
-                            </span>
-                          </td>
-                          <td className="px-4 py-3.5 font-black text-red-600">{vnd(by(db, 'courses', c.courseId).fee)}</td>
-                          <td className="px-4 py-3.5">
-                            <a
-                              href="#tu-van"
-                              onClick={jump('tu-van')}
-                              className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700 transition-colors inline-block"
-                            >
-                              Giữ chỗ
-                            </a>
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan={8} className="py-12 text-center text-slate-400">
-                          <Ic name="inbox" className="text-3xl mb-2 block" />
-                          Hiện các lớp đang trong giai đoạn đào tạo. Hãy để lại thông tin để được ưu tiên mở lớp mới!
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      {/* ══ 8. SECTION TƯ VẤN NHẬN ƯU ĐÃI (Giống form IELTS Fighter) ══ */}
-      <section id="tu-van" className="scroll-mt-16 relative overflow-hidden bg-gradient-to-br from-amber-400 via-amber-400 to-orange-400 py-20">
-        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle, #000 1.5px, transparent 1.5px)', backgroundSize: '24px 24px' }} />
-
-        <div className="relative mx-auto max-w-7xl px-5">
-          <div className="grid gap-12 items-center lg:grid-cols-2">
-            {/* Cột trái: Lợi ích khi đăng ký */}
-            <Reveal>
-              <span className="rounded-md bg-red-600 px-3.5 py-1.5 text-xs font-black uppercase tracking-wider text-white">
-                Ưu đãi tuyển sinh tháng này
-              </span>
-              <h2 className="mt-4 font-display text-3xl font-black leading-tight text-slate-900 md:text-5xl">
-                NHẬN ƯU ĐÃI HỌC PHÍ<br />
-                <span className="text-red-700">LÊN TỚI 15.000.000 VNĐ</span>
-              </h2>
-              <p className="mt-4 text-base text-amber-950 font-medium leading-relaxed">
-                Để lại thông tin để nhận lộ trình học tinh gọn cá nhân hóa và bài test trình độ tiếng Anh 4 kỹ năng hoàn toàn miễn phí cùng giảng viên 8.5 IELTS!
-              </p>
-
-              <div className="mt-8 space-y-3.5">
-                {[
-                  ['gift', 'Tặng bộ tài liệu độc quyền Giải đề IELTS & Ngữ pháp căn bản.'],
-                  ['clock-rotate-left', 'Bảo lưu linh hoạt lên đến 3 tháng nếu bận công việc/lịch học.'],
-                  ['arrows-rotate', 'Hỗ trợ học bù, chuyển lớp cùng cấp độ hoàn toàn miễn phí.'],
-                  ['shield-halved', 'Cam kết hoàn tiền hoặc học lại miễn phí nếu không đạt đầu ra.'],
-                ].map(([icon, text], i) => (
-                  <div key={i} className="flex items-center gap-3.5 rounded-xl bg-white/70 p-3.5 backdrop-blur-xs border border-white/80 shadow-xs">
-                    <span className="flex size-9 flex-shrink-0 items-center justify-center rounded-lg bg-red-600 text-white text-sm">
-                      <Ic name={icon} />
-                    </span>
-                    <span className="text-sm font-bold text-slate-800">{text}</span>
-                  </div>
-                ))}
-              </div>
-            </Reveal>
-
-            {/* Cột phải: Khung điền thông tin LeadForm */}
-            <Reveal delay={120}>
-              <div className="rounded-3xl bg-white p-8 shadow-2xl shadow-amber-950/20 border-2 border-white">
-                <div className="mb-6 text-center">
-                  <h3 className="font-display text-2xl font-black text-slate-900">
-                    ĐĂNG KÝ TƯ VẤN LỘ TRÌNH & HỌC PHÍ
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Giải đáp mọi thắc mắc về học phí, lịch học, giáo viên phụ trách
-                  </p>
-                </div>
-                <LeadForm buttonText="TƯ VẤN CHO TÔI NGAY" />
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      {/* ══ 9. HỌC VIÊN NÓI GÌ & BẢNG VÀNG THÀNH TÍCH ══ */}
-      <section id="hoc-vien" className="scroll-mt-16 bg-white py-20 border-b border-slate-200">
-        <div className="mx-auto max-w-7xl px-5">
-          <Reveal className="mb-4 text-center">
-            <p className="text-sm font-black uppercase tracking-widest text-red-600">— BẢNG VÀNG HỌC VIÊN —</p>
-            <h2 className="font-display text-3xl font-black text-slate-900 md:text-4xl tracking-tight uppercase">
-              HỌC VIÊN NÓI GÌ VỀ <span className="text-blue-800">ABC ENGLISH ?</span>
-            </h2>
-            <p className="mt-2 text-slate-600 text-sm max-w-xl mx-auto">
-              Hơn 1,200+ học viên đã tự tin chinh phục mục tiêu tiếng Anh và đạt điểm số mơ ước.
-            </p>
-            <div className="mx-auto mt-4 h-1 w-16 rounded-full bg-red-600" />
-          </Reveal>
-
-          {/* Lưới chứng chỉ / Bảng vàng điểm cao IELTS (Khung chữ nhật rõ nét, đúng chuẩn bảng điểm) */}
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {HIGHSCORE_STUDENTS.map((st, i) => (
-              <div key={i} className="group overflow-hidden rounded-2xl border-2 border-slate-200 bg-white p-4 shadow-sm hover:border-red-600 hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
-                {/* Khung hiển thị bảng điểm IELTS chữ nhật chuẩn */}
-                <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-                  <RealImg
-                    src={st.img}
-                    alt={`Bảng điểm IELTS ${st.name}`}
-                    className="h-48 w-full object-contain bg-white p-1 group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <span className="absolute top-2.5 right-2.5 rounded-md bg-red-600 px-2.5 py-1 text-xs font-black text-white shadow-md">
-                    {st.score}
-                  </span>
-                </div>
-
-                <div className="mt-4 pt-1">
-                  <div className="flex items-center justify-between">
-                    <b className="text-base font-black text-slate-900 group-hover:text-red-600 transition-colors">
-                      {st.name}
-                    </b>
-                    <span className="rounded-md bg-red-50 border border-red-200 px-2 py-0.5 text-xs font-black text-red-600">
-                      {st.score}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 flex items-center justify-between text-xs text-slate-500">
-                    <span className="font-medium text-slate-600">{st.school}</span>
-                    <span className="font-bold text-slate-700">{st.sub}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Testimonials */}
-          <div className="mt-14 grid gap-6 md:grid-cols-3">
-            {[
-              ['Minh Châu', 'Học viên A2 → B1', 'Lớp ít người nên tôi được thực hành nói liên tục mỗi buổi. Sau 3 tháng tôi đã có thể tự tin trao đổi công việc bằng tiếng Anh với đối tác nước ngoài.'],
-              ['Quốc Bảo', 'Học viên IELTS 7.5', 'Thầy cô sửa từng lỗi ngữ pháp và cách dùng từ trong bài viết Writing rất kỹ. Điểm của tôi tăng từ 5.5 lên 7.5 chỉ sau 2 đợt học tinh gọn.'],
-              ['Thanh Hương', 'Phụ huynh học viên', 'Con tôi từng rất rụt rè và sợ học tiếng Anh. Sau khi học tại trung tâm ABC, con về nhà hào hứng tự kể chuyện và nói chuyện bằng tiếng Anh với mẹ.'],
-            ].map(([n, r, q], i) => (
-              <Reveal key={n} delay={i * 90}>
-                <figure className="h-full rounded-2xl bg-slate-50 p-6 border border-slate-200 shadow-xs flex flex-col justify-between">
-                  <div>
-                    <div className="mb-3 flex gap-1 text-amber-400 text-sm">
-                      {Array.from({ length: 5 }).map((_, k) => (
-                        <Ic key={k} name="star" />
-                      ))}
-                    </div>
-                    <blockquote className="text-sm leading-relaxed text-slate-700 italic">
-                      "{q}"
-                    </blockquote>
-                  </div>
-                  <figcaption className="mt-6 flex items-center gap-3 border-t border-slate-200/60 pt-4">
-                    <span className="flex size-10 items-center justify-center rounded-full bg-red-600 font-display text-sm font-black text-white">
-                      {n[0]}
-                    </span>
-                    <div>
-                      <b className="block text-sm text-slate-900">{n}</b>
-                      <span className="text-xs text-slate-500">{r}</span>
-                    </div>
-                  </figcaption>
-                </figure>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ══ 10. HỆ THỐNG CƠ SỞ TRÊN TOÀN QUỐC ══ */}
-      <section id="chi-nhanh" className="scroll-mt-16 bg-blue-900 py-16 text-white">
-        <div className="mx-auto max-w-7xl px-5">
-          <Reveal className="mb-10 text-center">
-            <p className="text-sm font-black uppercase tracking-widest text-amber-400">— HỆ THỐNG CƠ SỞ —</p>
-            <h2 className="font-display text-3xl font-black md:text-4xl mt-1">
-              4 CHI NHÁNH TẠI HÀ NỘI
-            </h2>
-            <p className="text-sm text-blue-200 mt-2">Vị trí thuận tiện, phòng học trang bị máy lạnh, máy chiếu và thư viện tự học hiện đại</p>
-          </Reveal>
-
-          <div className="grid gap-5 md:grid-cols-4">
-            {db.branches.map((b, i) => (
-              <Reveal key={b.id} delay={i * 70}>
-                <div className="rounded-2xl bg-white/10 border border-white/20 p-5 hover:bg-white/15 transition-all">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-2xl text-amber-400"><Ic name="building" /></span>
-                    <span className="rounded-md bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white uppercase">Cơ sở {i + 1}</span>
-                  </div>
-                  <h3 className="font-display text-lg font-black text-amber-300">{b.name}</h3>
-                  <p className="my-2.5 text-xs text-blue-100 leading-relaxed flex items-start gap-2">
-                    <Ic name="location-dot" className="mt-0.5 text-amber-400 flex-shrink-0" />
-                    <span>{b.address}</span>
-                  </p>
-                  <a
-                    href={`tel:${b.phone}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-white hover:text-amber-300 transition-colors mt-2"
-                  >
-                    <Ic name="phone" /> Hotline: {b.phone}
-                  </a>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ══ 11. FOOTER (Chuẩn website trung tâm tiếng Anh) ══ */}
-      <footer className="bg-slate-950 py-14 text-white">
-        <div className="mx-auto max-w-7xl px-5">
-          <div className="grid gap-10 md:grid-cols-4 pb-12 border-b border-slate-800">
-            {/* Cột 1: Thông tin trung tâm */}
-            <div>
-              <Logo dark />
-              <p className="mt-4 text-xs text-slate-400 leading-relaxed">
-                Hệ thống đào tạo tiếng Anh ABC – Đồng hành cùng học viên Việt Nam chinh phục các mục tiêu giao tiếp và chứng chỉ quốc tế.
-              </p>
-              <div className="mt-4 flex gap-3 text-slate-400">
-                <span className="flex size-8 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-red-600 transition-colors"><Ic name="envelope" /></span>
-                <span className="flex size-8 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-red-600 transition-colors"><Ic name="phone" /></span>
-                <span className="flex size-8 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-red-600 transition-colors"><Ic name="globe" /></span>
-              </div>
-            </div>
-
-            {/* Cột 2: Về chúng tôi */}
-            <div>
-              <h4 className="font-display text-sm font-black text-amber-400 uppercase tracking-wider mb-4">Về chúng tôi</h4>
-              <ul className="space-y-2 text-xs text-slate-400">
-                <li><a href="#ve-chung-toi" className="hover:text-white transition-colors">Giới thiệu ABC English</a></li>
-                <li><a href="#giang-vien" className="hover:text-white transition-colors">Đội ngũ giảng viên 8.0+</a></li>
-                <li><a href="#chi-nhanh" className="hover:text-white transition-colors">Hệ thống cơ sở đào tạo</a></li>
-                <li><a href="#hoc-vien" className="hover:text-white transition-colors">Bảng vàng thành tích học viên</a></li>
-              </ul>
-            </div>
-
-            {/* Cột 3: Khóa học */}
-            <div>
-              <h4 className="font-display text-sm font-black text-amber-400 uppercase tracking-wider mb-4">Chương trình</h4>
-              <ul className="space-y-2 text-xs text-slate-400">
-                {db.courses.map((c) => (
-                  <li key={c.id}>
-                    <a href="#khoa-hoc" className="hover:text-white transition-colors">{c.name}</a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Cột 4: Hỗ trợ học viên */}
-            <div>
-              <h4 className="font-display text-sm font-black text-amber-400 uppercase tracking-wider mb-4">Liên hệ & Hỗ trợ</h4>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Hotline tư vấn: <b className="text-white">0903 411 666</b><br />
-                Email: <span className="text-white">tuyensinh@abc-english.edu.vn</span><br />
-                Giờ làm việc: 08:00 - 21:30 (Thứ 2 - Chủ Nhật)
-              </p>
-              <div className="mt-4">
-                <a
-                  href="#/login"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-white/20 transition-colors"
-                >
-                  <Ic name="lock" /> Cổng đăng nhập nội bộ (Nhân viên)
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-8 flex flex-col items-center justify-between gap-4 text-xs text-slate-500 md:flex-row">
-            <p>© {new Date().getFullYear()} ABC English Center · Hệ thống quản lý đào tạo DT06.</p>
-            <p>Bản quyền thuộc về Trung tâm tiếng Anh ABC.</p>
-          </div>
-        </div>
-      </footer>
-    </>
-  );
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   LOGIN PAGE (Giữ nguyên toàn bộ logic đăng nhập và demo accounts)
-══════════════════════════════════════════════════════════════════ */
 export function Login() {
   const { db, setUser } = useStore();
   const [err, setErr] = useState('');
@@ -1021,134 +78,75 @@ export function Login() {
   };
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-      {/* ── Cột trái: Poster phong cách IELTS Fighter ── */}
-      <div className="relative hidden overflow-hidden bg-amber-400 lg:flex lg:flex-col">
-        <div
-          className="absolute inset-y-0 right-0 w-[45%] bg-blue-800"
-          style={{ clipPath: 'polygon(30% 0, 100% 0, 100% 100%, 0% 100%)' }}
-        />
-        <div
-          className="absolute inset-0 opacity-10"
-          style={{ backgroundImage: 'radial-gradient(circle, #000 1.5px, transparent 1.5px)', backgroundSize: '24px 24px' }}
-        />
-
-        <div className="relative z-10 flex h-full flex-col justify-between p-12">
-          <Logo />
-
+    <div className="abc-public animate-fade-in grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
+      {/* ── Cột trái: poster theo mẫu Figma ── */}
+      <div className="relative hidden overflow-hidden bg-slate-900 lg:flex lg:flex-col">
+        <span className="absolute -right-24 -top-24 size-96 rounded-full bg-blue-500" />
+        <span className="absolute -bottom-24 right-20 size-64 rounded-full bg-amber-400" />
+        <span className="absolute bottom-52 right-12 size-24 rounded-full bg-teal-500" />
+        <div className="relative z-10 flex h-full flex-col justify-between p-14">
+          <Logo light />
           <div>
-            <div className="mb-4 flex flex-col items-start gap-2">
-              <div className="-rotate-1 rounded-lg bg-red-600 px-5 py-2 shadow-lg">
-                <span className="font-display text-lg font-black text-white uppercase tracking-wider">
-                  HỆ THỐNG QUẢN LÝ ĐÀO TẠO
-                </span>
-              </div>
-            </div>
-
-            <h2 className="mt-2 font-display text-4xl font-black leading-tight text-slate-900">
-              Nói <span className="text-blue-800">tự tin</span>,<br />
-              bắt đầu từ hôm nay.
+            <span className="abc-pill !border-white/20 !bg-white/10 !text-amber-300">Hệ thống quản lý đào tạo</span>
+            <h2 className="mt-6 text-6xl font-extrabold leading-[.98] tracking-tighter text-white">
+              Learn Today,<br />Lead<br /><span className="text-blue-500">Tomorrow.</span>
             </h2>
-            <p className="mt-3 max-w-sm text-sm font-medium text-amber-950 leading-relaxed">
+            <p className="mt-6 max-w-sm text-base font-medium leading-relaxed text-slate-300">
               Quản lý lớp học, điểm danh, xếp lịch dạy và học phí tập trung tại một nơi. Nhanh – Chuẩn – Minh bạch.
             </p>
-
-            {/* Khung trích dẫn học viên */}
-            <div className="mt-8 rounded-2xl bg-white/90 p-4.5 backdrop-blur-xs border border-white shadow-lg max-w-sm">
-              <div className="flex items-center gap-3 mb-2">
-                <RealImg
-                  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80"
-                  alt="Minh Châu"
-                  className="size-11 rounded-full object-cover border-2 border-red-600"
-                />
-                <div>
-                  <b className="text-xs text-slate-900 block font-bold">Nguyễn Minh Châu · 8.0 IELTS</b>
-                  <span className="text-[11px] text-red-600 font-semibold">Học viên xuất sắc 2024</span>
-                </div>
-              </div>
-              <p className="text-xs text-slate-700 leading-relaxed italic">
-                "Hệ thống quản lý lịch học và bù buổi của trung tâm rất tiện lợi, giúp tôi theo dõi sát sao tiến trình học tập của mình."
-              </p>
-            </div>
+            <div className="mt-8 max-w-sm rounded-3xl bg-white p-5 shadow-2xl shadow-black/20"><p className="font-extrabold text-slate-900">Học hôm nay – Dẫn đầu ngày mai.</p><p className="mt-2 text-sm text-slate-600">Cổng nội bộ dành cho nhân viên và giáo viên. Đây là hệ thống demo lưu dữ liệu trên trình duyệt.</p></div>
           </div>
-
-          <p className="text-xs text-amber-950 font-semibold opacity-75">
-            © {new Date().getFullYear()} ABC English Center · All rights reserved.
-          </p>
+          <p className="text-xs font-semibold text-slate-400">© {new Date().getFullYear()} ABC English Center · All rights reserved.</p>
         </div>
       </div>
 
-      {/* ── Cột phải: Form đăng nhập ── */}
-      <div className="flex items-center justify-center bg-slate-50 p-6">
+      {/* ── Cột phải: form đăng nhập ── */}
+      <div className="flex items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-md animate-pop">
-          <div className="mb-6 lg:hidden">
-            <Logo />
-          </div>
-
-          <div className="rounded-3xl bg-white p-8 shadow-xl shadow-slate-200/80 border border-slate-100">
-            <div className="mb-6">
-              <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-red-600 shadow-lg shadow-red-600/30 text-white">
-                <Ic name="lock" className="text-xl" />
-              </div>
-              <h1 className="font-display text-3xl font-black text-slate-900">Đăng nhập</h1>
-              <p className="mt-1 text-xs text-slate-500">Hệ thống quản lý nội bộ Trung tâm tiếng Anh ABC</p>
+          <div className="mb-6 lg:hidden"><Logo /></div>
+          <div className="rounded-[2rem] border border-slate-200/70 bg-white p-8 shadow-soft md:p-10">
+            <div className="mb-7">
+              <div className="mb-5 grid size-14 place-items-center rounded-2xl bg-blue-500 text-xl text-white shadow-lg shadow-blue-500/30"><Ic name="lock" /></div>
+              <h1 className="text-4xl font-extrabold tracking-tighter text-slate-900">Đăng nhập</h1>
+              <p className="mt-1.5 text-sm font-medium text-slate-500">Hệ thống quản lý nội bộ Trung tâm tiếng Anh ABC</p>
             </div>
-
             <Fld label="Tên đăng nhập">
               <div className="relative">
-                <i className="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm" aria-hidden />
-                <In required name="u" autoComplete="username" autoFocus placeholder="Nhập tên đăng nhập" className="pl-10 h-11" />
+                <i className="fa-solid fa-user absolute left-4 top-1/2 -translate-y-1/2 text-sm text-slate-400" aria-hidden />
+                <In required name="u" autoComplete="username" autoFocus placeholder="Nhập tên đăng nhập" className="h-12 pl-11" />
               </div>
             </Fld>
             <Fld label="Mật khẩu">
               <div className="relative">
-                <i className="fa-solid fa-key absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm" aria-hidden />
-                <In required name="p" type="password" autoComplete="current-password" placeholder="••••••••" className="pl-10 h-11" />
+                <i className="fa-solid fa-key absolute left-4 top-1/2 -translate-y-1/2 text-sm text-slate-400" aria-hidden />
+                <In required name="p" type="password" autoComplete="current-password" placeholder="••••••••" className="h-12 pl-11" />
               </div>
             </Fld>
-
             {err && (
-              <p key={err} className="mb-3 animate-pop flex items-center gap-2 rounded-xl bg-red-50 px-4 py-2.5 text-xs font-bold text-red-600 border border-red-100">
+              <p key={err} className="mb-3 flex animate-pop items-center gap-2 rounded-2xl border border-red-100 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-600">
                 <Ic name="circle-exclamation" /> {err}
               </p>
             )}
-
-            <button
-              type="submit"
-              className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-600 py-3.5 text-base font-black text-white shadow-lg shadow-red-600/30 hover:bg-red-700 active:scale-[.98] transition-all"
-            >
-              <Ic name="right-to-bracket" /> ĐĂNG NHẬP HỆ THỐNG
+            <button type="submit" className="abc-primary navy mt-2 w-full !py-4 text-base">
+              Đăng nhập hệ thống <Ic name="arrow-right" />
             </button>
-
-            {/* Danh sách tài khoản demo */}
-            <div className="mt-6 rounded-2xl border-2 border-dashed border-slate-200 p-4 bg-slate-50/50">
-              <p className="mb-3 flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-500">
-                <Ic name="circle-info" className="text-slate-400" />
-                Tài khoản demo (mật khẩu: 123456)
+            {/* Tài khoản demo */}
+            <div className="mt-7 rounded-3xl bg-slate-100 p-4">
+              <p className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                <Ic name="circle-info" className="text-slate-400" /> Tài khoản demo (mật khẩu: 123456)
               </p>
               <div className="space-y-2">
-                {db.users.map((u) => (
-                  <button
-                    type="button"
-                    key={u.id}
-                    onClick={() => fill(u.username)}
-                    className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-transparent bg-white px-3 py-2 text-left text-xs transition hover:border-red-200 hover:bg-red-50/40 shadow-2xs"
-                  >
-                    <span className="flex size-7 flex-shrink-0 items-center justify-center rounded-lg bg-red-600 font-display text-xs font-black text-white">
-                      {u.username[0]?.toUpperCase()}
-                    </span>
-                    <div>
-                      <b className="text-slate-900">{u.username}</b>
-                      <span className="text-slate-500"> · {ROLE[u.role]}{u.role === 'teacher' ? ` – ${u.name}` : ''}</span>
-                    </div>
+                {db.users.map((u, i) => (
+                  <button type="button" key={u.id} onClick={() => fill(u.username)} className="flex w-full cursor-pointer items-center gap-3 rounded-full bg-white px-3 py-2 text-left text-xs transition hover:ring-2 hover:ring-blue-300">
+                    <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${['bg-blue-500 text-white','bg-amber-400 text-slate-900','bg-teal-500 text-white'][i % 3]}`}>{u.username[0]?.toUpperCase()}</span>
+                    <div><b className="text-slate-900">{u.username}</b><span className="text-slate-500"> · {ROLE[u.role]}{u.role === 'teacher' ? ` – ${u.name}` : ''}</span></div>
                     <Ic name="chevron-right" className="ml-auto text-xs text-slate-300" />
                   </button>
                 ))}
               </div>
             </div>
           </div>
-
-          <a href="#/" className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-red-600 transition-colors">
+          <a href="#/" className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 transition-colors hover:text-blue-500">
             <Ic name="arrow-left" /> Quay lại trang giới thiệu
           </a>
         </form>

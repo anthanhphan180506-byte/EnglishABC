@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { canPage } from '../lib/access.js';
 import { CountUp } from '../fx.jsx';
-import { paginate, useAsk, Btn, LinkBtn, Badge, Card, Note, H3, Bar, Meter, Table, In, Sel, Filter } from '../ui.jsx';
+import { paginate, useAsk, Btn, LinkBtn, Badge, Card, Note, H3, Bar, Meter, Table, In, Sel, Filter, Form, Fld } from '../ui.jsx';
 import { useStore } from '../store.jsx';
 import { R, U, CFG } from '../lib/rules.js';
 import { by, vnd, dmy, TYPE, ROLE, reqDesc, enLabel, canViewClass } from '../lib/util.js';
@@ -30,22 +31,22 @@ export function Dashboard() {
     return (
       <>
         {/* Banner Giảng viên */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-950 via-blue-950 to-slate-900 p-6 md:p-8 text-white shadow-xl mb-8 border border-blue-900/40">
+        <div className="relative overflow-hidden rounded-3xl bg-slate-900 p-7 md:p-10 text-white shadow-soft mb-8 before:absolute before:-right-16 before:-top-20 before:size-64 before:rounded-full before:bg-blue-500/90 after:absolute after:right-24 after:-bottom-16 after:size-40 after:rounded-full after:bg-amber-400/90">
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-3">
-                <span className="rounded-md bg-red-600 px-3 py-1 text-xs font-black uppercase tracking-wider text-white shadow-sm shadow-red-600/30">
+                <span className="rounded-full bg-blue-500 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white">
                   ABC ENGLISH · GIẢNG VIÊN
                 </span>
-                <span className="rounded-full bg-amber-400 text-slate-950 px-3 py-1 text-xs font-black shadow-sm">
-                  ⭐ IELTS 8.0+ QUALITY
+                <span className="rounded-full bg-amber-400 text-slate-900 px-3 py-1 text-xs font-extrabold shadow-sm">
+                  Lịch dạy cá nhân
                 </span>
                 <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-slate-200 border border-white/20 backdrop-blur-xs">
                   <span className="size-2 inline-block rounded-full bg-emerald-400 animate-pulse mr-1.5 align-middle" />
                   {dmy(today)}
                 </span>
               </div>
-              <h1 className="text-2xl md:text-3xl lg:text-4xl font-extrabold tracking-tight text-white">
+              <h1 className="text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tighter text-white">
                 Xin chào, {user.name} 👋
               </h1>
               <p className="mt-2 text-slate-300 text-sm md:text-base max-w-xl leading-relaxed">
@@ -73,9 +74,7 @@ export function Dashboard() {
             <td><span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{by(db, 'rooms', s.roomId).name}</span></td>
             <td>Buổi {s.no}</td>
             <td>
-              <LinkBtn v="ghost" sm href="#/app/attendance">
-                <i className="fa-solid fa-clipboard-check text-red-600 mr-1" /> Điểm danh
-              </LinkBtn>
+              {s.date <= today && by(db,'classes',s.classId).status === 'Đang học' ? <LinkBtn v="ghost" sm href={`#/app/attendance/${s.id}`}><i className="fa-solid fa-clipboard-check mr-1" /> Điểm danh</LinkBtn> : <Muted>Chưa đến buổi học</Muted>}
             </td>
           </tr>
         ))} />
@@ -90,10 +89,10 @@ export function Dashboard() {
   const stat = [
     { label: 'Lớp đang học', val: db.classes.filter((c) => c.status === 'Đang học').length, icon: 'fa-chalkboard-user', accent: 'border-t-4 border-t-blue-600', iconBg: 'bg-blue-600 text-white shadow-blue-600/30', href: '#/app/classes' },
     { label: 'Lớp mở tuyển sinh', val: db.classes.filter((c) => c.status === 'Mở đăng ký').length, icon: 'fa-bullhorn', accent: 'border-t-4 border-t-amber-500', iconBg: 'bg-amber-500 text-slate-950 shadow-amber-500/30', href: '#/app/classes' },
-    { label: 'Học viên đang học', val: db.enrollments.filter((e) => e.status === 'Đã xác nhận').length, icon: 'fa-user-graduate', accent: 'border-t-4 border-t-red-600', iconBg: 'bg-red-600 text-white shadow-red-600/30', href: '#/app/students' },
+    { label: 'Học viên đang học', val: db.enrollments.filter((e) => e.status === 'Đã xác nhận').length, icon: 'fa-user-graduate', accent: 'border-t-4 border-t-slate-900', iconBg: 'bg-slate-900 text-white shadow-slate-900/30', href: '#/app/students' },
     { label: 'Thu trong tháng', val: rev, isVnd: true, icon: 'fa-sack-dollar', accent: 'border-t-4 border-t-emerald-600', iconBg: 'bg-emerald-600 text-white shadow-emerald-600/30', href: '#/app/payments' },
     { label: 'Học phí còn nợ', val: debt, isVnd: true, icon: 'fa-hourglass-half', accent: 'border-t-4 border-t-rose-500', iconBg: 'bg-rose-500 text-white shadow-rose-500/30', href: '#/app/enrollments' },
-    { label: 'Yêu cầu chờ duyệt', val: pendingRequests, icon: 'fa-envelope-open-text', accent: 'border-t-4 border-t-purple-600', iconBg: 'bg-purple-600 text-white shadow-purple-600/30', badge: pendingRequests > 0, href: '#/app/requests' },
+    { label: 'Yêu cầu chờ duyệt', val: pendingRequests, icon: 'fa-envelope-open-text', accent: 'border-t-4 border-t-teal-500', iconBg: 'bg-teal-500 text-white shadow-teal-500/30', badge: pendingRequests > 0, href: '#/app/requests' },
   ];
 
   const risk = db.classes.filter((c) => c.status === 'Mở đăng ký'), ts = db.sessions.filter((s) => s.date === today).sort((a, b) => a.start.localeCompare(b.start));
@@ -101,25 +100,25 @@ export function Dashboard() {
   return (
     <>
       {/* Banner Quản trị viên & Nhân viên */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-950 via-blue-950 to-slate-900 p-6 md:p-8 text-white shadow-xl mb-6 border border-blue-900/40">
+      <div className="relative overflow-hidden rounded-3xl bg-slate-900 p-7 md:p-10 text-white shadow-soft mb-6 before:absolute before:-right-16 before:-top-20 before:size-64 before:rounded-full before:bg-blue-500/90 after:absolute after:right-24 after:-bottom-16 after:size-40 after:rounded-full after:bg-amber-400/90">
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-3">
-              <span className="rounded-md bg-red-600 px-3 py-1 text-xs font-black uppercase tracking-wider text-white shadow-sm shadow-red-600/30">
+              <span className="rounded-full bg-blue-500 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white">
                 ABC ENGLISH · HỆ THỐNG ĐÀO TẠO
               </span>
-              <span className="rounded-full bg-amber-400 text-slate-950 px-3 py-1 text-xs font-black shadow-sm tracking-wide">
-                ⭐ CAM KẾT CHUẨN ĐẦU RA BẰNG VĂN BẢN
+              <span className="rounded-full bg-amber-400 text-slate-900 px-3 py-1 text-xs font-extrabold shadow-sm tracking-wide">
+                {ROLE[user.role]}
               </span>
               <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-slate-200 border border-white/20 backdrop-blur-xs">
-                ⚡ SĨ SỐ ≤ 15 HV/LỚP
+                SĨ SỐ ≤ {CFG.maxStudents} HV/LỚP
               </span>
             </div>
-            <h1 className="text-2xl md:text-3xl lg:text-4xl font-extrabold tracking-tight text-white flex items-center gap-2">
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tighter text-white flex items-center gap-2">
               Xin chào, {user.name} 👋
             </h1>
             <p className="mt-2 text-slate-300 text-sm md:text-base max-w-2xl leading-relaxed">
-              Hôm nay hệ thống có <b className="text-amber-400 font-extrabold">{ts.length} buổi học</b> đang vận hành, <b className="text-white font-extrabold">{risk.length} lớp</b> đang tuyển sinh, và <b className="text-rose-400 font-extrabold">{pendingRequests} yêu cầu</b> chờ phê duyệt.
+              Hôm nay hệ thống có <b className="text-amber-400 font-extrabold">{ts.length} buổi học</b> đang vận hành, <b className="text-white font-extrabold">{risk.length} lớp</b> đang tuyển sinh, và <b className="text-blue-300 font-extrabold">{pendingRequests} yêu cầu</b> chờ phê duyệt.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -128,12 +127,12 @@ export function Dashboard() {
                 <i className="fa-solid fa-plus mr-1.5" aria-hidden /> Tạo lớp mới
               </Btn>
             )}
-            <LinkBtn v="line" href="#/app/classes" className="backdrop-blur-xs">
+            {canPage(user, 'classes') && <LinkBtn v="line" href="#/app/classes" className="backdrop-blur-xs">
               <i className="fa-solid fa-chalkboard-user mr-1.5" aria-hidden /> Lớp học
-            </LinkBtn>
-            <LinkBtn v="warn" href="#/app/requests">
+            </LinkBtn>}
+            {canPage(user, 'requests') && <LinkBtn v="warn" href="#/app/requests">
               <i className="fa-solid fa-bell mr-1.5" aria-hidden /> Chờ duyệt ({pendingRequests})
-            </LinkBtn>
+            </LinkBtn>}
           </div>
         </div>
         <div className="pointer-events-none absolute -right-10 -bottom-10 size-64 rounded-full bg-red-600/10 blur-3xl" />
@@ -144,19 +143,19 @@ export function Dashboard() {
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
           { label: 'Tạo lớp mới', icon: 'fa-plus', color: 'text-red-700 bg-red-50 hover:bg-red-100/80 border-red-200/80', action: () => openModal(<NewClassForm />), can: R.can(user, 'klass') },
-          { label: 'Đăng ký học viên', icon: 'fa-file-signature', color: 'text-blue-700 bg-blue-50 hover:bg-blue-100/80 border-blue-200/80', href: '#/app/enrollments', can: true },
-          { label: 'Thu học phí', icon: 'fa-credit-card', color: 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100/80 border-emerald-200/80', href: '#/app/payments', can: true },
-          { label: 'Thời khóa biểu', icon: 'fa-calendar-days', color: 'text-amber-800 bg-amber-50 hover:bg-amber-100/80 border-amber-200/80', href: '#/app/timetable', can: true },
-          { label: 'Điểm danh buổi học', icon: 'fa-clipboard-check', color: 'text-indigo-700 bg-indigo-50 hover:bg-indigo-100/80 border-indigo-200/80', href: '#/app/attendance', can: true },
-          { label: 'Tư vấn tuyển sinh', icon: 'fa-bullseye', color: 'text-purple-700 bg-purple-50 hover:bg-purple-100/80 border-purple-200/80', href: '#/app/leads', can: true },
+          { label: 'Đăng ký học viên', icon: 'fa-file-signature', color: 'text-blue-700 bg-blue-50 hover:bg-blue-100/80 border-blue-200/80', href: '#/app/enrollments', can: canPage(user, 'enrollments') },
+          { label: 'Thu học phí', icon: 'fa-credit-card', color: 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100/80 border-emerald-200/80', href: '#/app/payments', can: canPage(user, 'payments') },
+          { label: 'Thời khóa biểu', icon: 'fa-calendar-days', color: 'text-amber-800 bg-amber-50 hover:bg-amber-100/80 border-amber-200/80', href: '#/app/timetable', can: canPage(user, 'timetable') },
+          { label: 'Điểm danh buổi học', icon: 'fa-clipboard-check', color: 'text-indigo-700 bg-indigo-50 hover:bg-indigo-100/80 border-indigo-200/80', href: '#/app/attendance', can: canPage(user, 'attendance') },
+          { label: 'Tư vấn tuyển sinh', icon: 'fa-bullseye', color: 'text-teal-700 bg-teal-50 hover:bg-teal-100/80 border-teal-200/80', href: '#/app/leads', can: canPage(user, 'leads') },
         ].filter((item) => item.can).map((item) => (
           item.href ? (
-            <a key={item.label} href={item.href} className={`flex items-center gap-3 rounded-2xl border p-3 font-bold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${item.color}`}>
+            <a key={item.label} href={item.href} className={`flex items-center gap-3 rounded-full border px-5 py-3 font-bold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${item.color}`}>
               <i className={`fa-solid ${item.icon} text-base md:text-lg`} aria-hidden />
               <span className="text-xs md:text-sm font-bold tracking-tight text-slate-800">{item.label}</span>
             </a>
           ) : (
-            <button key={item.label} type="button" onClick={item.action} className={`flex items-center gap-3 rounded-2xl border p-3 font-bold text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${item.color}`}>
+            <button key={item.label} type="button" onClick={item.action} className={`flex items-center gap-3 rounded-full border px-5 py-3 font-bold text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${item.color}`}>
               <i className={`fa-solid ${item.icon} text-base md:text-lg`} aria-hidden />
               <span className="text-xs md:text-sm font-bold tracking-tight text-slate-800">{item.label}</span>
             </button>
@@ -166,12 +165,12 @@ export function Dashboard() {
 
       {/* 6 KPI Cards */}
       <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
-        {stat.map((item, i) => (
+        {stat.filter(item=>canPage(user,item.href.split('/').at(-1))).map((item, i) => (
           <a
             key={item.label}
             href={item.href}
             style={{ animationDelay: `${i * 60}ms` }}
-            className={`animate-fade-up relative overflow-hidden rounded-2xl bg-white p-5 border border-slate-200/90 shadow-xs hover:-translate-y-1 hover:shadow-xl transition-all duration-300 block group ${item.accent}`}
+            className={`animate-fade-up relative overflow-hidden rounded-3xl bg-white p-5 border border-slate-200/70 shadow-soft hover:-translate-y-1 hover:shadow-xl transition-all duration-300 block group ${item.accent}`}
           >
             <div className="flex items-center justify-between mb-3">
               <span className={`grid size-10 place-items-center rounded-xl text-base shadow-sm ${item.iconBg}`}>
@@ -182,13 +181,13 @@ export function Dashboard() {
                   <span className="size-1.5 rounded-full bg-rose-600" /> Cần duyệt
                 </span>
               ) : (
-                <i className="fa-solid fa-arrow-right text-xs text-slate-300 group-hover:text-red-600 group-hover:translate-x-1 transition-all" aria-hidden />
+                <i className="fa-solid fa-arrow-right text-xs text-slate-300 group-hover:text-blue-500 group-hover:translate-x-1 transition-all" aria-hidden />
               )}
             </div>
             <span className="text-xs font-semibold text-slate-500 block truncate group-hover:text-slate-900 transition-colors">
               {item.label}
             </span>
-            <b className="font-display block text-2xl md:text-3xl font-extrabold text-slate-900 mt-1 tracking-tight">
+            <b className="font-display block text-2xl font-extrabold text-slate-900 mt-1 tracking-tighter whitespace-nowrap xl:text-[1.35rem] 2xl:text-2xl">
               <CountUp to={item.val} format={item.isVnd ? vnd : undefined} />
             </b>
           </a>
@@ -200,7 +199,7 @@ export function Dashboard() {
         <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <div className="mb-4 flex items-center justify-between">
             <H3><i className="fa-solid fa-bullhorn text-amber-500" aria-hidden /> Lớp đang mở đăng ký ({risk.length})</H3>
-            <LinkBtn v="ghost" sm href="#/app/classes">Tất cả lớp →</LinkBtn>
+            {canPage(user, 'classes') && <LinkBtn v="ghost" sm href="#/app/classes">Tất cả lớp →</LinkBtn>}
           </div>
           <Table head={['Lớp', 'Chi nhánh', 'Khai giảng', 'Đã xác nhận', 'Trạng thái']} rows={risk.map((c) => {
             const n = R.confirmed(db, c.id).length;
@@ -219,7 +218,7 @@ export function Dashboard() {
         <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <div className="mb-4 flex items-center justify-between">
             <H3><i className="fa-solid fa-calendar-check text-blue-600" aria-hidden /> Buổi học hôm nay ({ts.length})</H3>
-            <LinkBtn v="ghost" sm href="#/app/timetable">Thời khóa biểu →</LinkBtn>
+            {canPage(user, 'timetable') && <LinkBtn v="ghost" sm href="#/app/timetable">Thời khóa biểu →</LinkBtn>}
           </div>
           <Table head={['Giờ', 'Lớp', 'Chi nhánh', 'Phòng', 'Giáo viên']} rows={ts.map((s) => (
             <tr key={s.id}>
@@ -234,22 +233,22 @@ export function Dashboard() {
       </div>
 
       {/* Quality Standards Ribbon */}
-      <div className="rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50 via-red-50/40 to-blue-50/40 p-5 shadow-xs">
+      <div className="rounded-3xl border border-amber-300/50 bg-amber-300/15 p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-red-600 text-white font-bold shadow-sm shadow-red-600/30">
+            <span className="grid size-10 place-items-center rounded-2xl bg-blue-500 text-white font-bold shadow-sm shadow-blue-500/30">
               <i className="fa-solid fa-shield-halved" />
             </span>
             <div>
               <b className="block text-sm font-extrabold text-slate-900 uppercase tracking-wide">Tiêu chuẩn vận hành hệ thống ABC English</b>
-              <p className="text-xs text-slate-600 mt-0.5">Quy chuẩn học vụ & đảm bảo chất lượng cam kết đầu ra cho học viên</p>
+              <p className="text-xs text-slate-600 mt-0.5">Quy định học vụ đang áp dụng</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-xs font-bold text-slate-700">
-            <span className="inline-flex items-center gap-1.5"><i className="fa-solid fa-circle-check text-emerald-600" /> Sĩ số tối đa 15 HV/lớp</span>
-            <span className="inline-flex items-center gap-1.5"><i className="fa-solid fa-circle-check text-emerald-600" /> Tối thiểu 5 HV để mở lớp</span>
-            <span className="inline-flex items-center gap-1.5"><i className="fa-solid fa-circle-check text-emerald-600" /> Đóng ≥ 50% học phí để giữ chỗ</span>
-            <span className="inline-flex items-center gap-1.5"><i className="fa-solid fa-circle-check text-emerald-600" /> Bảo lưu tối đa 60 ngày</span>
+            <span className="inline-flex items-center gap-1.5"><i className="fa-solid fa-circle-check text-emerald-600" /> Sĩ số tối đa {CFG.maxStudents} HV/lớp</span>
+            <span className="inline-flex items-center gap-1.5"><i className="fa-solid fa-circle-check text-emerald-600" /> Tối thiểu {CFG.minStudents} HV để mở lớp</span>
+            <span className="inline-flex items-center gap-1.5"><i className="fa-solid fa-circle-check text-emerald-600" /> Đóng ≥ {CFG.minPaidPct * 100}% học phí để giữ chỗ</span>
+            <span className="inline-flex items-center gap-1.5"><i className="fa-solid fa-circle-check text-emerald-600" /> Bảo lưu tối đa {CFG.reserveMonths} tháng</span>
           </div>
         </div>
       </div>
@@ -431,10 +430,10 @@ export function Requests() {
 }
 
 /* ---------------- Điểm danh ---------------- */
-export function Attendance() {
+export function Attendance({id}) {
   const { db, user, act } = useStore();
   const today = U.today();
-  const [from, setFrom] = useState(U.addDays(today, -45)), [to, setTo] = useState(today), [pick, setPick] = useState(null), [draft, setDraft] = useState({}), [reason, setReason] = useState('');
+  const [from, setFrom] = useState(U.addDays(today, -45)), [to, setTo] = useState(today), [pick, setPick] = useState(id || null), [draft, setDraft] = useState({}), [reason, setReason] = useState('');
   const attendable = (s) => { const st = by(db, 'classes', s.classId).status; return st === 'Đang học' || (st === 'Kết thúc' && user.role === 'manager'); };
   const list = db.sessions.filter((s) => s.date <= today && s.date >= from && s.date <= to && attendable(s) && (user.role !== 'teacher' || s.teacherId === user.teacherId)).sort((a, b) => b.date.localeCompare(a.date) || b.start.localeCompare(a.start));
   const filters = (
@@ -447,18 +446,19 @@ export function Attendance() {
   const sid = list.some((s) => s.id === pick) ? pick : list[0].id, s = by(db, 'sessions', sid), rows = R.attendees(db, sid);
   const old = s.held && s.date < U.addDays(today, -CFG.attendanceEditDays);
   const val = (e) => draft[`${sid}:${e.id}`] ?? (db.attendance.find((x) => x.sessionId === sid && x.enrollmentId === e.id) || {}).status ?? 'Có mặt';
-  const save = () => act(() => { R.markAttendance(db, user, sid, rows.map(({ e }) => ({ enrollmentId: e.id, status: val(e) })), reason); setDraft({}); setReason(''); }, 'Đã lưu điểm danh');
+  const save = () => { if (act(() => { R.markAttendance(db, user, sid, rows.map(({ e }) => ({ enrollmentId: e.id, status: val(e) })), reason); }, 'Đã lưu điểm danh')) {setDraft({});setReason('');} };
   return (
     <>
       <Head title="Điểm danh buổi học" />
       {filters}
       <div className="mb-4"><Sel className="max-w-md" value={sid} onChange={(e) => { setPick(e.target.value); setDraft({}); setReason(''); }} options={list.map((x) => [x.id, `${dmy(x.date)} ${x.start} · ${by(db, 'classes', x.classId).code} · buổi ${x.no}${x.held ? ' ✔' : ''}`])} /></div>
       {old && <Note>Buổi học đã quá {CFG.attendanceEditDays} ngày: {user.role === 'teacher' ? 'chỉ Quản lý đào tạo được sửa điểm danh.' : 'sửa điểm danh cần nhập lý do và mọi thay đổi được lưu lịch sử.'}</Note>}
+      <div className="mb-3 flex gap-2">{['Có mặt','Vắng'].map(v=><Btn key={v} v="ghost" disabled={old && user.role==='teacher'} onClick={()=>setDraft(Object.fromEntries(rows.map(({e})=>[`${sid}:${e.id}`,v])))}>Tất cả {v.toLowerCase()}</Btn>)}</div>
       <Table head={['Học viên', 'Ghi chú', 'Có mặt', 'Vắng']} rows={rows.map(({ e, makeup }) => {
         const rec = db.attendance.find((x) => x.sessionId === sid && x.enrollmentId === e.id);
         return (
           <tr key={e.id}><td><Stu id={e.studentId} /></td><td><div className="flex gap-1">{makeup && <Badge t="Học bù" />}{rec && rec.history && rec.history.length > 0 && <span title={rec.history.map((h) => `${dmy(h.at)} ${h.by}: ${h.from} → ${h.to}${h.reason ? ' (' + h.reason + ')' : ''}`).join('\n')}><Badge t="Đã sửa" c="amber" /></span>}</div></td>
-            {['Có mặt', 'Vắng'].map((v) => <td key={v}><input type="radio" name={`st_${e.id}`} checked={val(e) === v} onChange={() => setDraft({ ...draft, [`${sid}:${e.id}`]: v })} /></td>)}</tr>
+            {['Có mặt', 'Vắng'].map((v) => <td key={v}><input type="radio" name={`st_${e.id}`} disabled={old && user.role==='teacher'} checked={val(e) === v} onChange={() => setDraft({ ...draft, [`${sid}:${e.id}`]: v })} /></td>)}</tr>
         );
       })} />
       {old && user.role !== 'teacher' && <div className="mb-3 max-w-md"><In placeholder="Lý do sửa điểm danh (bắt buộc)" value={reason} onChange={(e) => setReason(e.target.value)} /></div>}
@@ -507,14 +507,19 @@ export function Timetable() {
 }
 
 /* ---------------- Tư vấn, báo cáo, kiểm thử ---------------- */
+function ConvertLead({id}) {
+  const {db,user}=useStore();
+  const lead=db.leads.find(l=>l.id===id);
+  if(!lead) return <Note>Không tìm thấy yêu cầu tư vấn.</Note>;
+  return <Form title="Tạo hồ sơ học viên từ tư vấn" onSubmit={fd=>{R.need(user,'lead'); return R.atomic(db,()=>{if(lead.studentId || lead.status==='Đã ghi danh') throw Error('Yêu cầu đã được xử lý.');const raw=Object.fromEntries(fd); const phone=String(raw.phone).replace(/\D/g,'');if(db.students.some(st=>String(st.phone).replace(/\D/g,'')===phone)) throw Error('Số điện thoại đã có trong hồ sơ. Hãy kiểm tra học viên hiện tại.');let n=1;while(db.students.some(st=>st.code===`HV${String(n).padStart(4,'0')}`))n++; R.saveMaster(db,user,'students',null,{...raw,code:`HV${String(n).padStart(4,'0')}`,status:'Hoạt động'});lead.studentId=db.students.at(-1).id;lead.status='Đã tạo hồ sơ';return 'Đã tạo hồ sơ. Tiếp tục đăng ký lớp ở mục Đăng ký học.';});}}>
+    <Fld label="Họ và tên"><In name="name" required defaultValue={lead.name}/></Fld><Fld label="Điện thoại"><In name="phone" required defaultValue={lead.phone}/></Fld><Fld label="Ngày sinh"><In name="dob" required type="date" max={U.today()}/></Fld><Fld label="Email (không bắt buộc)"><In name="email" type="email"/></Fld><Fld label="Trình độ"><Sel name="level" options={statuses(['A1','A2','B1','B2','C1'])}/></Fld>
+  </Form>;
+}
 export function Leads() {
-  const { db, commit } = useStore();
-  return (
-    <>
-      <Head title="Yêu cầu tư vấn tuyển sinh" />
-      <Table head={['Ngày', 'Họ tên', 'Điện thoại', 'Khóa quan tâm', 'Ghi chú', 'Trạng thái']} rows={db.leads.slice().reverse().map((l) => <tr key={l.id}><td>{dmy(l.createdAt)}</td><td className="font-semibold">{l.name}</td><td>{l.phone}</td><td>{l.course}</td><td>{l.note}</td><td><Sel className="w-auto" value={l.status} onChange={(e) => { l.status = e.target.value; commit('Cập nhật trạng thái tư vấn'); }} options={statuses(['Mới', 'Đã liên hệ', 'Đã ghi danh'])} /></td></tr>)} />
-    </>
-  );
+  const {db,commit,user,openModal}=useStore(); const [q,setQ]=useState('');
+  if(!R.can(user,'lead')) return <Note>Không có quyền truy cập.</Note>;
+  const rows=db.leads.filter(l=>`${l.name} ${l.phone} ${l.course} ${l.branch||''}`.toLowerCase().includes(q.toLowerCase())).slice().reverse();
+  return <><Head title="Yêu cầu tư vấn tuyển sinh"/><Note>Yêu cầu tư vấn chỉ được lưu trên trình duyệt demo. Tạo hồ sơ chưa đồng nghĩa với đăng ký lớp.</Note><In className="mb-4 max-w-sm" placeholder="Tìm tên, điện thoại, khóa học, cơ sở" value={q} onChange={e=>setQ(e.target.value)}/><Table head={['Ngày','Họ tên','Điện thoại','Khóa quan tâm','Cơ sở','Ghi chú','Trạng thái','Thao tác']} rows={rows.map(l=><tr key={l.id}><td>{dmy(l.createdAt)}</td><td>{l.name}</td><td>{l.phone}</td><td>{l.course}</td><td>{l.branch||'—'}</td><td>{l.note}</td><td>{l.studentId ? <Badge t={db.enrollments.some(e=>e.studentId===l.studentId && R.LIVE.includes(e.status))?'Đã ghi danh':'Đã tạo hồ sơ'}/> : l.status==='Đã ghi danh' ? <Badge t={l.status}/> : <Sel value={l.status} options={statuses(['Mới','Đã liên hệ'])} onChange={e=>{l.status=e.target.value;commit('Cập nhật trạng thái tư vấn');}}/>}</td><td>{!l.studentId && l.status!=='Đã ghi danh' && <Btn sm onClick={()=>openModal(<ConvertLead id={l.id}/>)}>Tạo hồ sơ</Btn>}{l.studentId && <LinkBtn sm href="#/app/enrollments">Đăng ký học</LinkBtn>}</td></tr>)}/></>;
 }
 
 export function Reports() {

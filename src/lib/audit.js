@@ -1,6 +1,7 @@
 /* audit.js – nhật ký thao tác: so sánh dữ liệu trước/sau mỗi lần lưu để biết AI đã đổi GÌ, LÚC NÀO, giá trị trước/sau. */
 const NAMES = { users: 'Tài khoản', branches: 'Chi nhánh', rooms: 'Phòng', courses: 'Khóa học', terms: 'Đợt', teachers: 'Giáo viên', students: 'Học viên', classes: 'Lớp', sessions: 'Buổi học', enrollments: 'Đăng ký', payments: 'Phiếu thu', attendance: 'Điểm danh', requests: 'Yêu cầu', reservations: 'Bảo lưu', leads: 'Tư vấn', ledger: 'Sổ số dư' };
 const SKIP = new Set(['audit']);
+const SECRET = new Set(['password']);
 const MAX_DETAILS = 14, MAX_LOG = 500;
 const label = (x) => x.code || x.name || x.no || x.username || x.id;
 const short = (v) => { const s = typeof v === 'string' ? v : JSON.stringify(v); return s == null ? '' : s.length > 60 ? s.slice(0, 57) + '…' : s; };
@@ -15,7 +16,7 @@ export function diffDb(before, after) {
       const o = bm.get(id);
       if (!o) { add++; if (details.length < MAX_DETAILS && add <= 3) details.push({ col, op: 'thêm', label: label(x) }); continue; }
       const fields = {};
-      for (const k of new Set([...Object.keys(o), ...Object.keys(x)])) if (JSON.stringify(o[k]) !== JSON.stringify(x[k])) fields[k] = [short(o[k]), short(x[k])];
+      for (const k of new Set([...Object.keys(o), ...Object.keys(x)])) if (JSON.stringify(o[k]) !== JSON.stringify(x[k])) fields[k] = SECRET.has(k) ? ['•••', '•••'] : [short(o[k]), short(x[k])]; // không bao giờ ghi mật khẩu vào nhật ký
       if (Object.keys(fields).length) { mod++; if (details.length < MAX_DETAILS) details.push({ col, op: 'sửa', label: label(x), fields }); }
     }
     for (const [id, x] of bm) if (!am.has(id)) { del++; if (details.length < MAX_DETAILS && del <= 3) details.push({ col, op: 'xóa', label: label(x) }); }
