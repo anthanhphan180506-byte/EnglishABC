@@ -88,6 +88,17 @@
   100% { background-position: 400px 0; }
 }
 
+
+@keyframes rise-in { from { opacity: 0; transform: translateY(.9em) rotate(2deg); filter: blur(6px) } to { opacity: 1; transform: none; filter: none } }
+@keyframes draw { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+@keyframes drift-a { 0%,100% { transform: translate(0,0) scale(1) } 50% { transform: translate(40px,30px) scale(1.12) } }
+@keyframes drift-b { 0%,100% { transform: translate(0,0) scale(1) } 50% { transform: translate(-36px,-26px) scale(1.08) } }
+@keyframes spin-slow { to { transform: rotate(360deg) } }
+@keyframes shine { 0% { transform: translateX(-130%) skewX(-20deg) } 60%,100% { transform: translateX(260%) skewX(-20deg) } }
+@keyframes ring-pulse { 0% { box-shadow: 0 0 0 0 rgba(255,101,79,.45) } 100% { box-shadow: 0 0 0 16px rgba(255,101,79,0) } }
+@keyframes row-in { from { opacity: 0; transform: translateX(-10px) } to { opacity: 1; transform: none } }
+@keyframes gradient-pan { 0%,100% { background-position: 0% 50% } 50% { background-position: 100% 50% } }
+
 html { scroll-behavior: smooth; }
 body {
   font-family: var(--font-sans);
@@ -161,6 +172,52 @@ h1, h2, h3, .font-display {
   body { background: #fff !important; }
 }
 
+
+/* ===== Hiệu ứng trang quản trị ===== */
+.page-in > * { animation: fade-up .55s cubic-bezier(.16,1,.3,1) both; }
+.page-in > *:nth-child(1) { animation-delay: 0ms }
+.page-in > *:nth-child(2) { animation-delay: 60ms }
+.page-in > *:nth-child(3) { animation-delay: 120ms }
+.page-in > *:nth-child(4) { animation-delay: 180ms }
+.page-in > *:nth-child(5) { animation-delay: 240ms }
+.page-in > *:nth-child(6) { animation-delay: 300ms }
+.page-in > *:nth-child(n+7) { animation-delay: 360ms }
+/* hàng bảng hiện lần lượt */
+.page-in tbody tr { animation: row-in .45s cubic-bezier(.16,1,.3,1) both; }
+.page-in tbody tr:nth-child(1) { animation-delay: 120ms }
+.page-in tbody tr:nth-child(2) { animation-delay: 160ms }
+.page-in tbody tr:nth-child(3) { animation-delay: 200ms }
+.page-in tbody tr:nth-child(4) { animation-delay: 240ms }
+.page-in tbody tr:nth-child(5) { animation-delay: 280ms }
+.page-in tbody tr:nth-child(6) { animation-delay: 320ms }
+.page-in tbody tr:nth-child(7) { animation-delay: 360ms }
+.page-in tbody tr:nth-child(8) { animation-delay: 400ms }
+.page-in tbody tr:nth-child(n+9) { animation-delay: 440ms }
+/* dòng bảng: vạch nhấn san hô khi rê chuột */
+.page-in tbody tr { position: relative; }
+.page-in tbody tr > td:first-child { box-shadow: inset 0 0 0 0 #ff654f; transition: box-shadow .2s; }
+.page-in tbody tr:hover > td:first-child { box-shadow: inset 4px 0 0 0 #ff654f; }
+/* bảng nằm trong thẻ khác: bỏ khung kép */
+.flat-tables .table-card { border: 0; box-shadow: none; border-radius: 1.25rem; margin-bottom: 0; background: #fbfcfd; }
+/* thẻ KPI & thẻ nổi lên khi rê chuột */
+.lift { transition: transform .3s cubic-bezier(.16,1,.3,1), box-shadow .3s; }
+.lift:hover { transform: translateY(-5px); box-shadow: 0 22px 40px -20px rgba(16,42,67,.35); }
+/* vệt sáng quét qua nút chính */
+.btn-shine { position: relative; overflow: hidden; isolation: isolate; }
+.btn-shine::after { content: ""; position: absolute; inset: 0; z-index: -1; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); transform: translateX(-130%) skewX(-20deg); }
+.btn-shine:hover::after { animation: shine .9s ease; }
+/* thanh chọn trên menu */
+.nav-item { position: relative; }
+.nav-item::before { content: ""; position: absolute; left: -16px; top: 50%; width: 5px; height: 0; border-radius: 0 6px 6px 0; background: #f7b731; transform: translateY(-50%); transition: height .25s cubic-bezier(.16,1,.3,1); }
+.nav-item[aria-current="page"]::before { height: 60%; }
+.nav-item:not([aria-current="page"]):hover { transform: translateX(4px); }
+.nav-item { transition: transform .2s, background-color .2s, color .2s, box-shadow .2s; }
+/* ô nhập: nổi nhẹ khi focus */
+input:focus, select:focus, textarea:focus { transition: box-shadow .2s, border-color .2s, background-color .2s; }
+/* nền lưới chấm nhẹ cho khu làm việc */
+.work-bg { background-image: radial-gradient(#10294310 1px, transparent 1.2px); background-size: 22px 22px; }
+.banner-anim { background-size: 200% 200%; animation: gradient-pan 14s ease infinite; }
+
 @layer components {
 /* ===== Cổng công khai – theo mẫu Figma ===== */
 .abc-public { background:#fffdf8; color:#102a43; font-family:var(--font-sans); }
@@ -203,4 +260,39 @@ h1, h2, h3, .font-display {
 .abc-public a:hover { text-decoration:underline; text-underline-offset:4px; }
 .abc-public a.abc-primary:hover,.abc-public a.abc-secondary:hover,.abc-public .abc-navpill a:hover { text-decoration:none; }
 @media(max-width:480px){.abc-hero-art{min-height:340px}.abc-chip{padding:.5rem .7rem;font-size:.68rem}}
+
+/* --- Hiệu ứng cổng công khai --- */
+.abc-hero-title .w { display:inline-block; animation: rise-in .9s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(var(--i) * 110ms + 150ms); }
+.abc-hero-title .hl::after { transform-origin:left; animation: draw .9s cubic-bezier(.16,1,.3,1) 900ms both; }
+.abc-orb { position:absolute; border-radius:9999px; filter:blur(60px); pointer-events:none; z-index:-1; }
+.abc-orb-a { top:-6rem; left:-8rem; width:28rem; height:28rem; background:#ffb8a8; opacity:.45; animation: drift-a 16s ease-in-out infinite; }
+.abc-orb-b { top:6rem; right:-6rem; width:24rem; height:24rem; background:#fad06a; opacity:.45; animation: drift-b 18s ease-in-out infinite; }
+.abc-orb-c { bottom:-8rem; left:35%; width:22rem; height:22rem; background:#a9ddd6; opacity:.4; animation: drift-a 20s ease-in-out infinite reverse; }
+.abc-dots.light { background-image: radial-gradient(#ffffff26 1.2px, transparent 1.4px); }
+.abc-dots { position:absolute; inset:0; z-index:-1; background-image: radial-gradient(#10294318 1.2px, transparent 1.4px); background-size: 26px 26px; mask-image: radial-gradient(70% 60% at 50% 40%, #000, transparent); -webkit-mask-image: radial-gradient(70% 60% at 50% 40%, #000, transparent); }
+.abc-header.scrolled { background: rgba(255,253,248,.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 30px -20px #102a4380; padding:.6rem 0; }
+.abc-header { transition: padding .3s, background .3s, box-shadow .3s; }
+.abc-primary, .abc-secondary { position:relative; overflow:hidden; isolation:isolate; }
+.abc-primary::after { content:""; position:absolute; inset:0; z-index:-1; width:40%; background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent); transform:translateX(-130%) skewX(-20deg); }
+.abc-primary:hover::after { animation: shine .9s ease; }
+.abc-primary:active, .abc-secondary:active { transform: translateY(0) scale(.97); }
+.abc-cta-pulse { animation: ring-pulse 2s ease-out infinite; }
+.abc-spot { position:relative; overflow:hidden; --mx:50%; --my:50%; }
+.abc-spot::before { content:""; position:absolute; inset:0; z-index:0; pointer-events:none; opacity:0; transition:opacity .3s; background: radial-gradient(260px circle at var(--mx) var(--my), rgba(255,101,79,.14), transparent 70%); }
+.abc-spot:hover::before { opacity:1; }
+.abc-spot > * { position:relative; z-index:1; }
+.abc-spot .abc-tile { transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
+.abc-spot:hover .abc-tile { transform: rotate(-8deg) scale(1.12); }
+.abc-spot .go { transition: transform .25s, background .25s, color .25s; }
+.abc-spot:hover .go { transform: translateX(4px); background:#ff654f; color:#fff; }
+.abc-glass { transition: background .3s, transform .3s, border-color .3s; }
+.abc-glass:hover { background:#ffffff1c; transform: translateY(-4px); border-color:#ffffff40; }
+.abc-ring { position:absolute; border-radius:9999px; border:2px dashed #10294326; animation: spin-slow 40s linear infinite; pointer-events:none; }
+.abc-marquee { overflow:hidden; background:#102a43; padding:1rem 0; transform:rotate(-1.2deg); margin:1.5rem -2rem 2.5rem; position:relative; z-index:2; box-shadow:0 14px 30px -18px #102a43aa; }
+.abc-marquee-track { display:flex; width:max-content; animation: marquee 38s linear infinite; }
+.abc-marquee:hover .abc-marquee-track { animation-play-state: paused; }
+.abc-marquee-item { display:inline-flex; align-items:center; gap:1.4rem; padding-right:1.4rem; font-size:1.05rem; font-weight:800; letter-spacing:-.01em; color:#fff; white-space:nowrap; }
+.abc-marquee-item i { width:.7rem; height:.7rem; border-radius:9999px; background:#f7b731; display:inline-block; }
+.abc-marquee-item:nth-child(3n+2) i { background:#ff654f; } .abc-marquee-item:nth-child(3n) i { background:#4fb3a8; }
+.abc-tr { transition: background .2s; } .abc-tr:hover { background:#fff4f1; }
 }

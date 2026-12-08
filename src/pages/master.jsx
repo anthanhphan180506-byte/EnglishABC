@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Btn, Badge, Table, Form, Fld, In, Sel, Row2, useAsk } from '../ui.jsx';
 import { useStore } from '../store.jsx';
 import { R, U, CFG, fail } from '../lib/rules.js';
-import { by, vnd, dmy, ROLE } from '../lib/util.js';
+import { by, vnd, dmy, ROLE, downloadCsv } from '../lib/util.js';
 import { ProfileView } from '../forms.jsx';
 import { Head } from './pages.jsx';
 
@@ -72,7 +72,7 @@ export function Students() {
   const rows = db.students.filter((s) => !q || (s.name + s.code + s.phone).toLowerCase().includes(q.toLowerCase()));
   return (
     <>
-      <Head title="Học viên"><Btn onClick={() => openModal(<EditForm col="students" />)}>+ Thêm học viên</Btn></Head>
+      <Head title="Học viên"><Btn v="ghost" className="no-print" onClick={() => downloadCsv(`hoc-vien-${U.today()}.csv`, [['Mã', 'Họ tên', 'Ngày sinh', 'Điện thoại', 'Email', 'Trình độ', 'Số dư', 'Trạng thái'], ...rows.map((s) => [s.code, s.name, s.dob, s.phone, s.email, s.level, s.balance, s.status])])}>Xuất CSV</Btn><Btn onClick={() => openModal(<EditForm col="students" />)}>+ Thêm học viên</Btn></Head>
       <div className="mb-3.5"><In className="max-w-sm" placeholder="Tìm theo tên, mã, điện thoại…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       <Crud col="students" rows={rows} />
     </>

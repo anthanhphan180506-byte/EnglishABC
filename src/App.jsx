@@ -1,12 +1,14 @@
-import { Component, useEffect, useRef } from 'react';
+import { Component, useEffect, useRef, useState } from 'react';
 import { StoreProvider, useStore, useHash } from './store.jsx';
 import { Landing, Login } from './pages/public.jsx';
 import { Dashboard, Classes, ClassDetail, Enrollments, Payments, Requests, Attendance, Timetable, Leads, Reports, AuditPage } from './pages/pages.jsx';
 import { Students, Master, Staff } from './pages/master.jsx';
 import { ROLE_MENU } from './lib/access.js';
 import { ROLE } from './lib/util.js';
+import { ChangePasswordForm } from './forms.jsx';
 import { useAsk } from './ui.jsx';
-import { AmbientAura } from './fx.jsx';
+import { AmbientAura, ScrollProgress } from './fx.jsx';
+import { Icon } from './icons.jsx';
 
 const MENU = {
   dashboard: ['chart-pie', 'Tổng quan'],
@@ -40,7 +42,8 @@ const PAGES = {
 };
 
 function Shell({ page = 'dashboard', arg }) {
-  const { user, setUser, reset, exportData, importData } = useStore(), ask = useAsk(), fileRef = useRef(null);
+  const { user, setUser, reset, exportData, importData, openModal } = useStore(), ask = useAsk(), fileRef = useRef(null), [navOpen, setNavOpen] = useState(false);
+  useEffect(() => { setNavOpen(false); }, [page, arg]);
   const key = page === 'class' ? 'classes' : page, menu = ROLE_MENU[user.role] || [];
   useEffect(() => { if (!menu.includes(key)) location.hash = '#/app/dashboard'; }, [key, menu]);
   if (!menu.includes(key)) return null;
@@ -48,7 +51,12 @@ function Shell({ page = 'dashboard', arg }) {
   return (
     <div className="min-h-screen md:grid md:grid-cols-[260px_1fr] relative">
       <AmbientAura />
-      <aside className="no-print flex flex-wrap gap-1 bg-slate-900 p-4 text-slate-300 md:sticky md:top-0 md:block md:h-screen md:overflow-auto md:px-4 md:py-6 shadow-xl border-r border-slate-800/80">
+      <ScrollProgress />
+      <div className="no-print sticky top-0 z-40 flex items-center justify-between bg-slate-900 px-4 py-3 text-white shadow-lg md:hidden">
+        <a href="#/" className="flex items-center gap-2.5 font-extrabold no-underline"><i className="grid size-9 place-items-center rounded-full bg-blue-500 font-black not-italic">A</i>ABC English</a>
+        <button type="button" aria-label="Mở menu" aria-expanded={navOpen} onClick={() => setNavOpen(!navOpen)} className="grid size-10 cursor-pointer place-items-center rounded-full bg-white/10 text-xl transition hover:bg-white/20"><Icon name={navOpen ? 'xmark' : 'bars'} /></button>
+      </div>
+      <aside className={`no-print ${navOpen ? 'flex' : 'hidden'} flex-wrap gap-1 bg-slate-900 p-4 text-slate-300 md:sticky md:top-0 md:!block md:h-screen md:overflow-auto md:px-4 md:py-6 shadow-xl border-r border-slate-800/80`}>
         <a href="#/" className="flex w-full items-center gap-3 px-2 pb-6 text-white group">
           <i className="font-display grid size-10 place-items-center rounded-full bg-blue-500 text-xl font-black text-white shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform duration-200 not-italic">
             A
@@ -63,14 +71,15 @@ function Shell({ page = 'dashboard', arg }) {
             <a
               key={k}
               href={`#/app/${k}`}
-              className={`group relative flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-bold transition-all duration-200 ${
+              aria-current={k === key ? 'page' : undefined}
+              className={`nav-item group relative flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-bold ${
                 k === key
                   ? 'bg-blue-500 text-white shadow-md shadow-blue-500/30 font-extrabold'
                   : 'text-slate-300 hover:bg-white/10 hover:text-white'
               }`}
             >
-              <i className={`fa-solid fa-${MENU[k][0]} w-5 text-center text-sm group-hover:scale-110 transition-transform`} aria-hidden />
-              <span className="flex-1">{MENU[k][1]}</span>
+              <Icon name={MENU[k][0]} size="1.35em" weight={k === key ? "fill" : "duotone"} className="transition-transform group-hover:scale-110" />
+              <span className="flex-1">{k === 'timetable' && user.role === 'teacher' ? 'Lịch dạy của tôi' : MENU[k][1]}</span>
               {k === key && <span className="size-2 rounded-full bg-amber-400 animate-pulse shadow-sm" />}
             </a>
           ))}</div>)}
@@ -87,31 +96,34 @@ function Shell({ page = 'dashboard', arg }) {
           </div>
           <div className="mt-3 space-y-1">
             <a href="#/" className="flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs text-slate-300 hover:bg-white/10 hover:text-white transition">
-              <i className="fa-solid fa-globe w-4 text-center" aria-hidden /> Trang giới thiệu
+              <Icon name="globe" className="w-4 text-center" /> Trang giới thiệu
+            </a>
+            <a href="#/app/dashboard" onClick={(e) => { e.preventDefault(); openModal(<ChangePasswordForm />); }} className="flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs text-slate-300 hover:bg-white/10 hover:text-white transition">
+              <Icon name="key" className="w-4 text-center" /> Đổi mật khẩu
             </a>
             <a href="#/" onClick={() => setUser(null)} className="flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-500/15 transition">
-              <i className="fa-solid fa-arrow-right-from-bracket w-4 text-center" aria-hidden /> Đăng xuất
+              <Icon name="arrow-right-from-bracket" className="w-4 text-center" /> Đăng xuất
             </a>
             {user.role === 'manager' && (
               <>
                 <div className="my-2 border-t border-white/10" />
                 <a href="#/app/dashboard" onClick={(e) => { e.preventDefault(); exportData(); }} className="flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white transition">
-                  <i className="fa-solid fa-download w-4 text-center" aria-hidden /> Sao lưu dữ liệu (JSON)
+                  <Icon name="download" className="w-4 text-center" /> Sao lưu dữ liệu (JSON)
                 </a>
                 <a href="#/app/dashboard" onClick={(e) => { e.preventDefault(); fileRef.current?.click(); }} className="flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white transition">
-                  <i className="fa-solid fa-upload w-4 text-center" aria-hidden /> Nạp bản sao lưu
+                  <Icon name="upload" className="w-4 text-center" /> Nạp bản sao lưu
                 </a>
                 <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) ask({ title: 'Nạp bản sao lưu?', message: 'Toàn bộ dữ liệu hiện tại sẽ được thay bằng nội dung tệp sao lưu.', ok: 'Nạp', danger: true, onConfirm: () => importData(f) }); }} />
                 <a href="#/app/dashboard" onClick={() => ask({ title: 'Khôi phục dữ liệu demo?', message: 'Toàn bộ thay đổi bạn đã thực hiện sẽ bị xóa và dữ liệu demo ban đầu được nạp lại.', ok: 'Khôi phục', danger: true, onConfirm: reset })} className="flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs text-amber-400/90 hover:bg-amber-400/15 hover:text-amber-300 transition">
-                  <i className="fa-solid fa-rotate-left w-4 text-center" aria-hidden /> Khôi phục dữ liệu demo
+                  <Icon name="rotate-left" className="w-4 text-center" /> Khôi phục dữ liệu demo
                 </a>
               </>
             )}
           </div>
         </div>
       </aside>
-      <main className="min-w-0 bg-paper px-4 py-6 md:px-8 md:py-8 lg:px-12 md:pb-24">
-        <div key={`${page}/${arg}`} className="animate-fade-up mx-auto max-w-[1440px]">
+      <main className="work-bg min-w-0 bg-paper px-4 py-6 md:px-8 md:py-8 lg:px-12 md:pb-24">
+        <div key={`${page}/${arg}`} className="page-in mx-auto max-w-[1440px]">
           <Page id={arg} />
         </div>
       </main>
@@ -147,7 +159,7 @@ class ErrorBoundary extends Component {
     return (
       <div className="grid min-h-screen place-items-center p-6 bg-slate-50">
         <div className="max-w-lg rounded-3xl border border-red-200 bg-white p-8 shadow-2xl">
-          <h1 className="text-xl font-extrabold text-red-700 flex items-center gap-2"><i className="fa-solid fa-triangle-exclamation" aria-hidden /> Ứng dụng gặp lỗi khi hiển thị</h1>
+          <h1 className="text-xl font-extrabold text-red-700 flex items-center gap-2"><Icon name="triangle-exclamation" /> Ứng dụng gặp lỗi khi hiển thị</h1>
           <p className="mt-2 text-slate-600 text-sm">Dữ liệu của bạn chưa bị xóa. Bạn có thể tải lại trang, tải xuống bản sao dữ liệu hiện tại, hoặc nạp lại dữ liệu demo.</p>
           <pre className="mt-3 max-h-32 overflow-auto rounded-xl bg-slate-100 p-3 text-xs whitespace-pre-wrap">{String(this.state.error.message || this.state.error)}</pre>
           <div className="mt-5 flex flex-wrap gap-2.5">

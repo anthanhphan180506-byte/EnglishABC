@@ -23,6 +23,12 @@ quanly (Quản lý đào tạo) · ghidanh (Ghi danh) · ketoan (Kế toán) · 
 
 Lần mở đầu tiên hệ thống tự tạo dữ liệu demo. Dùng mục **Nhân viên** (tài khoản quản lý) để thêm/sửa tài khoản thật, rồi "Khôi phục dữ liệu demo" khi muốn làm sạch.
 
+## Tính năng theo vai trò
+- **Mọi tài khoản:** tự **Đổi mật khẩu** (thanh bên, phía dưới tên người dùng).
+- **Giáo viên:** trang **Lịch dạy của tôi** (xem theo tuần hoặc danh sách, chỉ thấy lịch của mình, in lịch) và **Điểm danh**.
+- **Kế toán / Quản lý:** **In biên lai** thu học phí (khổ A5, có số tiền bằng chữ) và **Xuất CSV** danh sách phiếu thu.
+- **Quản lý / Ghi danh:** **Xuất CSV** danh sách học viên (mở được bằng Excel).
+
 ## Dữ liệu nằm ở đâu và cách không mất dữ liệu
 Dữ liệu gắn với **trình duyệt + địa chỉ** `http://localhost:5173`. Vì vậy:
 
@@ -47,4 +53,4 @@ Dữ liệu gắn với **trình duyệt + địa chỉ** `http://localhost:5173
 Sĩ số 10–20; đóng ≥ 50% học phí mới xác nhận chỗ; bảo lưu khi đã học ≤ 50% số buổi, hạn 3 tháng; chuyển lớp chỉ giữa các khóa cùng cấp độ (lệch phí: đắt hơn đóng thêm, rẻ hơn cộng số dư); tiền giữ lại khi rời lớp giữa chừng = đã đóng − giá trị buổi đã học; giữ chỗ 7 ngày; sửa điểm danh cũ >7 ngày chỉ quản lý; học bù tối đa 2 buổi/đăng ký ở lớp khác cùng khóa; chỉ Quản lý đào tạo được duyệt.
 
 ## Giao diện
-Giao diện theo mẫu Figma "English Learning Center Website": nền kem, chữ Manrope đậm, xanh navy `#102A43`, san hô `#FF654F`, vàng nghệ `#F7B731`, xanh ngọc `#4FB3A8`, nút bo tròn dạng viên thuốc, thẻ bo góc lớn. Bảng màu và phông nằm trong `src/index.css` (khối `@theme`; các thang màu blue/indigo/slate của Tailwind được gán lại sang bảng màu này nên đổi một chỗ là cả ứng dụng đổi theo). Phông Manrope và bộ biểu tượng Font Awesome được đóng gói sẵn trong ứng dụng (không cần internet). Đổi slogan ở `SLOGAN` trong `src/pages/public.jsx`.
+Giao diện theo mẫu Figma "English Learning Center Website": nền kem, chữ Manrope đậm, xanh navy `#102A43`, san hô `#FF654F`, vàng nghệ `#F7B731`, xanh ngọc `#4FB3A8`, nút bo tròn dạng viên thuốc, thẻ bo góc lớn. Bảng màu và phông nằm trong `src/index.css` (khối `@theme`; các thang màu blue/indigo/slate của Tailwind được gán lại sang bảng màu này nên đổi một chỗ là cả ứng dụng đổi theo). Phông Manrope và bộ biểu tượng Phosphor (kiểu duotone bo tròn, trong `src/icons.jsx`) được đóng gói sẵn trong ứng dụng (không cần internet). Đổi slogan ở `SLOGAN` trong `src/pages/public.jsx`.

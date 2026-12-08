@@ -235,6 +235,13 @@ R.saveUser = (db, u, id, p) => { R.need(u, 'master'); return R.atomic(db, () => 
   if (old) { Object.assign(old, data); if (pw) old.password = pw; return 'Đã cập nhật tài khoản'; }
   db.users.push({ id: U.id('u'), password: pw, ...data }); return 'Đã thêm tài khoản';
 }); };
+R.changePassword = (db, u, { current, next }) => R.atomic(db, () => {
+  const me = u && R.by(db, 'users', u.id); if (!me) fail('Không tìm thấy tài khoản.');
+  if (String(current || '') !== me.password) fail('Mật khẩu hiện tại không đúng.');
+  if (String(next || '').length < 6) fail('Mật khẩu mới tối thiểu 6 ký tự.');
+  if (next === current) fail('Mật khẩu mới phải khác mật khẩu hiện tại.');
+  me.password = String(next); return 'Đã đổi mật khẩu';
+});
 R.deleteUser = (db, u, id) => { R.need(u, 'master'); return R.atomic(db, () => {
   const t = R.must(db, 'users', id, 'tài khoản');
   if (t.id === u.id) fail('Không thể xóa tài khoản đang đăng nhập.');

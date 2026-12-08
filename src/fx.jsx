@@ -13,22 +13,78 @@ export function Reveal({ children, delay = 0, className = '', as: Tag = 'div' })
   return <Tag ref={ref} style={{ transitionDelay: `${delay}ms` }} className={`transition duration-700 ease-out ${on ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'} ${className}`}>{children}</Tag>;
 }
 
-/* Số chạy từ 0 lên giá trị đích mượt mà */
-export function CountUp({ to = 0, format, ms = 900 }) {
-  const [n, setN] = useState(reduced() ? to : 0);
+/* Số chạy từ 0 lên giá trị đích khi cuộn tới */
+export function CountUp({ to = 0, format, ms = 1100 }) {
+  const ref = useRef(null), [n, setN] = useState(reduced() ? to : 0), [seen, setSeen] = useState(reduced());
   useEffect(() => {
+    const el = ref.current;
+    if (seen || !el || !('IntersectionObserver' in window)) { setSeen(true); return; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { threshold: 0.3 });
+    io.observe(el); return () => io.disconnect();
+  }, [seen]);
+  useEffect(() => {
+    if (!seen) return;
     if (reduced()) { setN(to); return; }
     let raf, t0;
     const step = (t) => {
       t0 ??= t;
       const p = Math.min(1, (t - t0) / ms);
-      setN(Math.round(to * (1 - (1 - p) ** 3)));
+      setN(Math.round(to * (1 - (1 - p) ** 4)));
       if (p < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [to, ms]);
-  return <>{format ? format(n) : n}</>;
+  }, [to, ms, seen]);
+  return <span ref={ref}>{format ? format(n) : n}</span>;
+}
+
+/* Thẻ nghiêng 3D theo con trỏ chuột */
+export function Tilt({ children, className = '', max = 8 }) {
+  const ref = useRef(null);
+  const move = (e) => {
+    const el = ref.current; if (!el || reduced()) return;
+    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    el.style.transform = `perspective(900px) rotateY(${x * max}deg) rotateX(${-y * max}deg)`;
+  };
+  const leave = () => { if (ref.current) ref.current.style.transform = ''; };
+  return <div ref={ref} onPointerMove={move} onPointerLeave={leave} className={`transition-transform duration-300 ease-out will-change-transform ${className}`}>{children}</div>;
+}
+
+/* Vệt sáng đi theo con trỏ trên các thẻ .abc-spot */
+export function useSpotlight() {
+  useEffect(() => {
+    if (reduced()) return;
+    const f = (e) => {
+      const el = e.target.closest?.('.abc-spot'); if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`);
+    };
+    addEventListener('pointermove', f, { passive: true });
+    return () => removeEventListener('pointermove', f);
+  }, []);
+}
+
+/* Thanh tiến độ cuộn trang ở mép trên */
+export function ScrollProgress() {
+  const [p, setP] = useState(0);
+  useEffect(() => {
+    const f = () => { const h = document.documentElement.scrollHeight - innerHeight; setP(h > 0 ? scrollY / h : 0); };
+    f(); addEventListener('scroll', f, { passive: true }); addEventListener('resize', f);
+    return () => { removeEventListener('scroll', f); removeEventListener('resize', f); };
+  }, []);
+  return <div aria-hidden className="fixed inset-x-0 top-0 z-50 h-1 origin-left bg-gradient-to-r from-[#ff654f] via-[#f7b731] to-[#4fb3a8]" style={{ transform: `scaleX(${p})` }} />;
+}
+
+/* Nút lên đầu trang */
+export function BackToTop() {
+  const s = useScrolled(700);
+  return <button type="button" aria-label="Lên đầu trang" onClick={() => scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' })} className={`fixed bottom-6 right-6 z-40 grid size-12 cursor-pointer place-items-center rounded-full bg-[#102a43] text-xl text-white shadow-xl shadow-[#102a43]/30 transition duration-300 hover:-translate-y-1 hover:bg-[#ff654f] ${s ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}`}>↑</button>;
+}
+
+/* Dải chữ chạy ngang */
+export function Marquee({ items }) {
+  const row = items.concat(items);
+  return <div className="abc-marquee" aria-hidden><div className="abc-marquee-track">{row.concat(row).map((t, i) => <span key={i} className="abc-marquee-item"><i />{t}</span>)}</div></div>;
 }
 
 export function useScrolled(px = 12) {

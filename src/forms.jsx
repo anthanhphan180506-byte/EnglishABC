@@ -1,6 +1,6 @@
 import { Btn, Badge, Table, Form, Fld, In, Area, Sel, Row2, H3 } from './ui.jsx';
 import { useStore } from './store.jsx';
-import { R, U, CFG } from './lib/rules.js';
+import { R, U, CFG, RuleError } from './lib/rules.js';
 import { by, vnd, dmy, enLabel } from './lib/util.js';
 
 const Hint = ({ children }) => <p className="mt-1 text-slate-500">{children}</p>;
@@ -227,6 +227,21 @@ export function RefundForm({ studentId }) {
       <Fld label="Số tiền hoàn (₫)"><In required type="number" name="amount" defaultValue={st.balance} min="1" max={st.balance} /></Fld>
       <Fld label="Hình thức"><Sel required name="method" options={[['Tiền mặt', 'Tiền mặt'], ['Chuyển khoản', 'Chuyển khoản']]} /></Fld>
       <Fld label="Ghi chú"><In name="note" /></Fld>
+    </Form>
+  );
+}
+
+export function ChangePasswordForm() {
+  const { db, user } = useStore();
+  return (
+    <Form title="Đổi mật khẩu" ok="Đổi mật khẩu" onSubmit={(fd) => {
+      if (fd.get('next') !== fd.get('again')) throw new RuleError('Mật khẩu nhập lại không khớp.');
+      return R.changePassword(db, user, { current: fd.get('current'), next: fd.get('next') });
+    }}>
+      <p className="mb-3 text-slate-500">Tài khoản <b>{user.username}</b>. Mật khẩu mới tối thiểu 6 ký tự.</p>
+      <Fld label="Mật khẩu hiện tại"><In required type="password" name="current" autoComplete="current-password" /></Fld>
+      <Fld label="Mật khẩu mới"><In required type="password" name="next" minLength={6} autoComplete="new-password" /></Fld>
+      <Fld label="Nhập lại mật khẩu mới"><In required type="password" name="again" minLength={6} autoComplete="new-password" /></Fld>
     </Form>
   );
 }

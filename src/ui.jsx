@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useStore } from './store.jsx';
 import { cx } from './lib/util.js';
 import { confetti } from './fx.jsx';
+import { Icon } from './icons.jsx';
 
 const V = {
   pri: 'bg-blue-500 text-white hover:bg-blue-600 shadow-sm shadow-blue-500/25 hover:shadow-md hover:shadow-blue-500/35',
@@ -12,7 +13,7 @@ const V = {
   warn: 'bg-amber-400 text-slate-900 hover:bg-amber-500 shadow-sm shadow-amber-400/30',
   line: 'bg-transparent border border-white/60 text-white hover:bg-white/15',
 };
-const btnCls = (v, sm, extra) => cx('inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full font-extrabold whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:shadow-none', sm ? 'px-3 py-1.5 text-xs' : 'px-4 py-2.5 text-sm', V[v || 'pri'], extra);
+const btnCls = (v, sm, extra) => cx(['pri', 'navy', 'ok', 'warn', 'bad', undefined].includes(v) && 'btn-shine', 'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full font-extrabold whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:shadow-none', sm ? 'px-3 py-1.5 text-xs' : 'px-4 py-2.5 text-sm', V[v || 'pri'], extra);
 export const Btn = ({ v, sm, className, type = 'button', ...p }) => <button type={type} {...p} className={btnCls(v, sm, className)} />;
 export const LinkBtn = ({ v, sm, className, ...p }) => <a {...p} className={btnCls(v, sm, className)} />;
 
@@ -41,7 +42,7 @@ export const Badge = ({ t, c }) => (
 export const Card = ({ className, ...p }) => <div {...p} className={cx('rounded-3xl border border-slate-200/70 bg-white p-6 shadow-soft transition-all duration-200 hover:-translate-y-0.5', className)} />;
 export const Note = ({ children }) => (
   <div className="mb-4 animate-fade-up rounded-2xl border border-amber-300/50 bg-amber-300/15 p-4 text-[13.5px] text-slate-800 flex items-start gap-2.5">
-    <i className="fa-solid fa-lightbulb text-amber-500 mt-0.5 text-base flex-shrink-0" aria-hidden />
+    <Icon name="lightbulb" className="text-amber-500 mt-0.5 text-base flex-shrink-0" />
     <div className="flex-1 leading-relaxed">{children}</div>
   </div>
 );
@@ -56,7 +57,7 @@ export const Meter = ({ v, min }) => <Bar v={v} max={min} c={v >= min ? 'bg-teal
 
 export function Table({ head, rows, right = [] }) {
   return (
-    <div className="mb-5 animate-fade-in overflow-hidden rounded-3xl border border-slate-200/70 bg-white shadow-soft">
+    <div className="table-card mb-5 overflow-hidden rounded-3xl border border-slate-200/70 bg-white shadow-soft">
       <div className="overflow-auto">
         <table className="w-full border-collapse text-sm">
           <thead>
@@ -96,7 +97,7 @@ export function Confirm({ title, message, ok = 'Xác nhận', danger, onConfirm 
     <div className="fixed inset-0 z-50 grid animate-fade-in place-items-center bg-slate-950/40 backdrop-blur-xs p-4" onMouseDown={(e) => e.target === e.currentTarget && closeModal()}>
       <div role="alertdialog" className="w-full max-w-md animate-pop rounded-[2rem] bg-white p-7 shadow-2xl border border-slate-100">
         <div className={cx('mb-3.5 grid size-12 place-items-center rounded-2xl text-xl shadow-inner', danger ? 'bg-rose-50 text-rose-600 border border-rose-100' : 'bg-blue-50 text-blue-600 border border-blue-100')}>
-          {danger ? <i className="fa-solid fa-triangle-exclamation" aria-hidden /> : <i className="fa-solid fa-circle-question" aria-hidden />}
+          {danger ? <Icon name="triangle-exclamation" /> : <Icon name="circle-question" />}
         </div>
         <h3 className="text-xl font-extrabold text-slate-900">{title}</h3>
         {message && <p className="mt-2 text-slate-600 leading-relaxed text-sm">{message}</p>}
@@ -142,10 +143,10 @@ export function Form({ title, children, onSubmit, ok = 'Lưu', lg, confirm, cele
         </div>
         <form onSubmit={submit} className="flex min-h-0 flex-col">
           <div className="overflow-auto px-6 py-5">{children}</div>
-          {err && <div className="px-6 pb-3 font-semibold whitespace-pre-wrap text-rose-600 text-sm bg-rose-50/50 py-2 mx-6 mb-3 rounded-xl border border-rose-100 flex items-center gap-2"><i className="fa-solid fa-triangle-exclamation" aria-hidden />{err}</div>}
+          {err && <div className="px-6 pb-3 font-semibold whitespace-pre-wrap text-rose-600 text-sm bg-rose-50/50 py-2 mx-6 mb-3 rounded-xl border border-rose-100 flex items-center gap-2"><Icon name="triangle-exclamation" />{err}</div>}
           {asking ? (
             <div className="flex animate-fade-in flex-wrap items-center justify-end gap-2.5 border-t border-amber-200 bg-amber-50 px-6 py-4">
-              <span className="mr-auto font-semibold text-amber-900 text-sm flex items-center gap-1.5"><i className="fa-solid fa-triangle-exclamation text-amber-600" aria-hidden />{confirm}</span>
+              <span className="mr-auto font-semibold text-amber-900 text-sm flex items-center gap-1.5"><Icon name="triangle-exclamation" className="text-amber-600" />{confirm}</span>
               <Btn v="ghost" onClick={() => setAsking(false)}>Quay lại</Btn>
               <Btn type="submit" autoFocus>Xác nhận</Btn>
             </div>

@@ -1,6 +1,7 @@
 import { R, U, CFG, RuleError } from './rules.js';
 import { Seed } from './seed.js';
 import { recordAudit } from './audit.js';
+import { vnWords } from './util.js';
 /* tests.js – ca kiểm thử bám theo luật nghiệp vụ (chạy trong trang "Kiểm thử" hoặc bằng node run-tests.js).
  * Mỗi ca chạy trên một CSDL mới, không ảnh hưởng dữ liệu thật. */
 const Tests = (() => {
@@ -400,6 +401,24 @@ const Tests = (() => {
       b = snap(); R.by(db, 'students', 'hv1').name = 'Tên mới';
       const e2 = recordAudit(db, b, S, 'Sửa học viên'); eq(e2.details[0].fields.name[1], 'Tên mới', 'Giá trị sau'); eq(e2.details[0].fields.name[0] !== 'Tên mới', true, 'Giá trị trước');
       eq(recordAudit(db, snap(), S, 'Không đổi gì'), null, 'Không ghi khi không có thay đổi'); eq(db.audit.length, 2, 'Số mục nhật ký');
+    }],
+    ['PWD', 'Tự đổi mật khẩu: phải đúng mật khẩu cũ, mới ≥ 6 ký tự và khác mật khẩu cũ', () => {
+      const db = fresh(), u = db.users.find((x) => x.role === 'teacher');
+      throws(() => R.changePassword(db, u, { current: 'sai', next: 'abcdef' }), /hiện tại không đúng/);
+      throws(() => R.changePassword(db, u, { current: u.password, next: '123' }), /tối thiểu 6/);
+      throws(() => R.changePassword(db, u, { current: u.password, next: u.password }), /khác/);
+      R.changePassword(db, u, { current: u.password, next: 'matkhau-moi' }); eq(R.by(db, 'users', u.id).password, 'matkhau-moi', 'Mật khẩu mới');
+    }],
+    ['PWD', 'Nhật ký không để lộ mật khẩu khi đổi mật khẩu', () => {
+      const db = fresh(), u = db.users[0], b = JSON.parse(JSON.stringify(db));
+      R.changePassword(db, u, { current: u.password, next: 'BiMat-12345' });
+      const e = recordAudit(db, b, u, 'Đổi mật khẩu'); eq(JSON.stringify(e).includes('BiMat-12345'), false, 'Lộ mật khẩu mới'); eq(JSON.stringify(e).includes(b.users[0].password), false, 'Lộ mật khẩu cũ');
+    }],
+    ['VN', 'Đọc số tiền thành chữ', () => {
+      eq(vnWords(3600000), 'Ba triệu sáu trăm nghìn đồng'); eq(vnWords(119600000), 'Một trăm mười chín triệu sáu trăm nghìn đồng');
+      eq(vnWords(1050000), 'Một triệu không trăm năm mươi nghìn đồng'); eq(vnWords(1005000), 'Một triệu không trăm lẻ năm nghìn đồng');
+      eq(vnWords(25000), 'Hai mươi lăm nghìn đồng'); eq(vnWords(21000), 'Hai mươi mốt nghìn đồng'); eq(vnWords(15), 'Mười lăm đồng'); eq(vnWords(0), 'Không đồng');
+      eq(vnWords(2500000000), 'Hai tỷ năm trăm triệu đồng');
     }],
   ];
 
