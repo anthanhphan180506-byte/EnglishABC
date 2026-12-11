@@ -1,11 +1,13 @@
 import { Component, useEffect, useRef, useState } from 'react';
 import { StoreProvider, useStore, useHash } from './store.jsx';
 import { Landing, Login } from './pages/public.jsx';
-import { Dashboard, Classes, ClassDetail, Enrollments, Payments, Requests, Attendance, Timetable, Leads, Reports, AuditPage } from './pages/pages.jsx';
+import { Dashboard, Classes, ClassDetail, Enrollments, Payments, Requests, Attendance, Timetable, Scores, Timekeeping, Leads, Reports, AuditPage } from './pages/pages.jsx';
+import { Finance, Remind } from './pages/ops.jsx';
+import { R } from './lib/rules.js';
 import { Students, Master, Staff } from './pages/master.jsx';
 import { ROLE_MENU } from './lib/access.js';
 import { ROLE } from './lib/util.js';
-import { ChangePasswordForm } from './forms.jsx';
+import { ChangePasswordForm, BackupCenter } from './forms.jsx';
 import { useAsk } from './ui.jsx';
 import { AmbientAura, ScrollProgress } from './fx.jsx';
 import { Icon } from './icons.jsx';
@@ -19,9 +21,13 @@ const MENU = {
   payments: ['credit-card', 'Học phí'],
   requests: ['arrows-rotate', 'Đơn yêu cầu'],
   attendance: ['clipboard-check', 'Điểm danh'],
+  scores: ['star', 'Bảng điểm'],
+  timekeeping: ['calendar-check', 'Chấm công GV'],
   staff: ['users-gear', 'Nhân viên'],
   master: ['sliders', 'Danh mục'],
   leads: ['bullseye', 'Tư vấn'],
+  remind: ['bell', 'Nhắc phụ huynh'],
+  finance: ['sack-dollar', 'Thu chi & lãi lỗ'],
   reports: ['chart-line', 'Báo cáo'],
   audit: ['list-check', 'Nhật ký']
 };
@@ -34,9 +40,13 @@ const PAGES = {
   payments: Payments,
   requests: Requests,
   attendance: Attendance,
+  scores: Scores,
+  timekeeping: Timekeeping,
   staff: Staff,
   master: Master,
   leads: Leads,
+  remind: Remind,
+  finance: Finance,
   reports: Reports,
   audit: AuditPage
 };
@@ -67,7 +77,7 @@ function Shell({ page = 'dashboard', arg }) {
           </span>
         </a>
         <nav className="space-y-1 w-full" aria-label="Menu chính">
-          {[["Tổng quan",["dashboard"]],["Tuyển sinh",["leads","students","enrollments"]],["Đào tạo",["classes","timetable","attendance","requests"]],["Tài chính",["payments","reports"]],["Hệ thống",["staff","master","audit"]]].filter(([,keys])=>keys.some(k=>menu.includes(k))).map(([label,keys])=><div key={label} className="mb-3"><p className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-blue-200">{label}</p>{keys.filter(k=>menu.includes(k)).map((k) => (
+          {[["Tổng quan",["dashboard"]],["Tuyển sinh",["leads","students","enrollments","remind"]],["Đào tạo",["classes","timetable","attendance","scores","timekeeping","requests"]],["Tài chính",["payments","finance","reports"]],["Hệ thống",["staff","master","audit"]]].filter(([,keys])=>keys.some(k=>menu.includes(k))).map(([label,keys])=><div key={label} className="mb-3"><p className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-blue-200">{label}</p>{keys.filter(k=>menu.includes(k)).map((k) => (
             <a
               key={k}
               href={`#/app/${k}`}
@@ -107,6 +117,9 @@ function Shell({ page = 'dashboard', arg }) {
             {user.role === 'manager' && (
               <>
                 <div className="my-2 border-t border-white/10" />
+                <a href="#/app/dashboard" data-testid="open-backup" onClick={(e) => { e.preventDefault(); openModal(<BackupCenter />); }} className="flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white transition">
+                  <Icon name="shield-halved" className="w-4 text-center" /> Sao lưu tự động
+                </a>
                 <a href="#/app/dashboard" onClick={(e) => { e.preventDefault(); exportData(); }} className="flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white transition">
                   <Icon name="download" className="w-4 text-center" /> Sao lưu dữ liệu (JSON)
                 </a>
@@ -124,6 +137,7 @@ function Shell({ page = 'dashboard', arg }) {
       </aside>
       <main className="work-bg min-w-0 bg-paper px-4 py-6 md:px-8 md:py-8 lg:px-12 md:pb-24">
         <div key={`${page}/${arg}`} className="page-in mx-auto max-w-[1440px]">
+          {R.readOnly(user) && <p className="no-print mb-4 flex items-center gap-2 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-semibold text-sky-800"><Icon name="eye" /> Chế độ chỉ xem: bạn xem được mọi số liệu nhưng không thay đổi được dữ liệu.</p>}
           <Page id={arg} />
         </div>
       </main>

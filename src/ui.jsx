@@ -19,7 +19,7 @@ export const LinkBtn = ({ v, sm, className, ...p }) => <a {...p} className={btnC
 
 const BC = {
   'Mở đăng ký': 'blue', 'Đã hủy': 'red', 'Đang học': 'green', 'Chờ đóng phí': 'amber', 'Đã xác nhận': 'green', 'Bảo lưu': 'purple', 'Hoàn thành': 'teal',
-  'Chờ duyệt': 'amber', 'Đã duyệt': 'green', 'Từ chối': 'red', 'Hoạt động': 'green', 'Ngừng': 'red', 'Đang dạy': 'green', 'Nghỉ': 'red', 'Đang bảo lưu': 'purple',
+  'Chờ xác nhận': 'amber', 'Chờ duyệt': 'amber', 'Đã duyệt': 'green', 'Từ chối': 'red', 'Hoạt động': 'green', 'Ngừng': 'red', 'Đang dạy': 'green', 'Nghỉ': 'red', 'Đang bảo lưu': 'purple',
   'Đã học lại': 'teal', 'Hết hạn': 'red', 'Mới': 'amber', 'Đã liên hệ': 'blue', 'Đã ghi danh': 'green', 'Có mặt': 'green', 'Vắng': 'red', 'Học bù': 'purple', 'Đã học': 'green', 'Đủ điều kiện mở': 'green', 'Hôm nay': 'blue',
 };
 const BCL = {
@@ -31,7 +31,7 @@ const BCL = {
   purple: 'bg-violet-50 text-violet-700 border border-violet-200/80',
   teal: 'bg-teal-50 text-teal-800 border border-teal-200/80',
 };
-const PENDING = ['Chờ duyệt', 'Mới', 'Chờ đóng phí'];
+const PENDING = ['Chờ duyệt', 'Mới', 'Chờ đóng phí', 'Chờ xác nhận'];
 export const Badge = ({ t, c }) => (
   <span className={cx('inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-xs font-extrabold whitespace-nowrap', BCL[c || BC[t] || 'gray'])}>
     {PENDING.includes(t) && <i className="size-1.5 animate-pulse rounded-full bg-current" />}

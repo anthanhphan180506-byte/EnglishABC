@@ -296,3 +296,11 @@ input:focus, select:focus, textarea:focus { transition: box-shadow .2s, border-c
 .abc-marquee-item:nth-child(3n+2) i { background:#ff654f; } .abc-marquee-item:nth-child(3n) i { background:#4fb3a8; }
 .abc-tr { transition: background .2s; } .abc-tr:hover { background:#fff4f1; }
 }
+
+/* Nút liên hệ nổi (Gọi / Zalo) trên trang chủ */
+.abc-dock-btn { display:grid;place-items:center;width:3.6rem;height:3.6rem;border-radius:9999px;color:#fff;box-shadow:0 12px 26px -10px #102a4380;transition:transform .2s; text-decoration:none!important; }
+.abc-dock-btn:hover { transform:translateY(-3px) scale(1.05); }
+.abc-ring-pulse { position:relative; }
+.abc-ring-pulse::before { content:"";position:absolute;inset:0;border-radius:inherit;border:3px solid #ff654f;animation:abc-ring 1.8s ease-out infinite; }
+@keyframes abc-ring { from { transform:scale(1);opacity:.8 } to { transform:scale(1.6);opacity:0 } }
+@media (prefers-reduced-motion: reduce) { .abc-ring-pulse::before { animation:none; } }

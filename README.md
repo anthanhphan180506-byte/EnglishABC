@@ -14,26 +14,42 @@ Cài **Node.js bản LTS** (https://nodejs.org) một lần, rồi nhấp đúp 
 npm install
 npm run build && npm run preview   # chạy bản đóng gói, ổn định cho dùng hằng ngày
 npm run dev                        # chế độ phát triển (khi cần sửa mã)
-npm test                           # 51 ca kiểm thử luật nghiệp vụ (không cần trình duyệt)
+npm test                           # 83 ca kiểm thử luật nghiệp vụ (không cần trình duyệt)
+npm run build:web                  # WEBSITE TUYỂN SINH công khai (thư mục dist-web) – xem WEBSITE.md
 ```
+
+> **Website tuyển sinh:** trang chủ của phần mềm này dành cho máy nội bộ. Để đưa lên mạng cho khách xem, dùng bản `build:web` và làm theo **[WEBSITE.md](WEBSITE.md)** (điền hotline/Zalo/ảnh/cảm nhận trong `src/site.config.js`, cho form gửi về Google Sheets).
 Sau khi sửa mã, xóa thư mục `dist` (hoặc chạy lại `npm run build`) để bản đóng gói nhận thay đổi.
 
 ## Tài khoản demo (mật khẩu 123456)
-quanly (Quản lý đào tạo) · ghidanh (Ghi danh) · ketoan (Kế toán) · gv1, gv2 (Giáo viên)
+quanly (Quản lý đào tạo) · ghidanh (Ghi danh) · ketoan (Kế toán) · gv1, gv2 (Giáo viên). Có thể tạo thêm tài khoản **Chủ trung tâm (chỉ xem)** ở mục Nhân viên.
 
 Lần mở đầu tiên hệ thống tự tạo dữ liệu demo. Dùng mục **Nhân viên** (tài khoản quản lý) để thêm/sửa tài khoản thật, rồi "Khôi phục dữ liệu demo" khi muốn làm sạch.
 
 ## Tính năng theo vai trò
-- **Mọi tài khoản:** tự **Đổi mật khẩu** (thanh bên, phía dưới tên người dùng).
-- **Giáo viên:** trang **Lịch dạy của tôi** (xem theo tuần hoặc danh sách, chỉ thấy lịch của mình, in lịch) và **Điểm danh**.
-- **Kế toán / Quản lý:** **In biên lai** thu học phí (khổ A5, có số tiền bằng chữ) và **Xuất CSV** danh sách phiếu thu.
-- **Quản lý / Ghi danh:** **Xuất CSV** danh sách học viên (mở được bằng Excel).
+- **Mọi tài khoản:** tự **Đổi mật khẩu** (thanh bên). Nhập sai mật khẩu 5 lần thì **tạm khóa đăng nhập 5 phút** (có đếm ngược; tải lại trang không xóa được).
+- **Tổng quan – "Việc cần làm hôm nay"** (theo vai trò): buổi chưa điểm danh, ca chờ xác nhận chấm công, yêu cầu chờ duyệt, lớp sắp khai giảng thiếu sĩ số / đủ sĩ số để mở, giữ chỗ và phiếu bảo lưu sắp hết hạn, khách tư vấn chưa gọi lại, đợt đóng tiền quá hạn, học viên còn nợ, học viên vắng liên tiếp từ 3 buổi. Mỗi mục có nút "Xử lý ngay".
+- **Giáo viên:** **Lịch dạy của tôi** (tuần / danh sách / **Thống kê ca dạy**); điểm danh + nhập điểm BTVN (0–10); trang **Bảng điểm** có bảng điểm BTVN, điểm danh và tab **Nhận xét & phiếu kết quả** (viết nhận xét từng học viên, in phiếu kết quả A4 cho 1 học viên hoặc cả lớp).
+- **Quản lý – Chấm công giáo viên:** mỗi buổi đã điểm danh là một ca chờ duyệt; quản lý xác nhận hoặc từ chối (kèm lý do). Chỉ ca đã xác nhận mới được công nhận. (Không tính lương.)
+- **Quản lý – Giấy chứng nhận:** in cho học viên **Hoàn thành** của lớp đã kết thúc, chuyên cần ≥ 80% (`CFG.certMinAttendance`).
+- **Quản lý – Giảm học phí / học bổng:** theo % hoặc số tiền, bắt buộc ghi lý do, lưu giá niêm yết. Chuyển lớp giữ nguyên tỷ lệ giảm.
+- **Kế toán / Quản lý – Chia đợt đóng học phí:** lập kế hoạch tối đa 12 đợt (tổng phải đúng bằng học phí); đợt quá hạn / sắp đến hạn vào "Việc cần làm". **In biên lai** A5 có số tiền bằng chữ.
+- **Quản lý – Dời lịch nghỉ lễ** (trang Thời khóa biểu): chọn khoảng ngày nghỉ, xem trước, hệ thống dời các buổi chưa diễn ra sang cuối khóa, đúng thứ trong tuần, tự tránh trùng phòng/giáo viên/học viên. Thời khóa biểu lọc được theo chi nhánh, giáo viên, phòng.
+- **Quản lý / Ghi danh – Nhập học viên hàng loạt từ Excel (.xlsx) hoặc CSV:** có file mẫu, xem trước từng dòng (lỗi / cảnh báo trùng số điện thoại), dòng lỗi bị bỏ qua, dòng đúng vẫn được nhập.
+- **Xuất file Excel (.xlsx) thật:** danh sách học viên, phiếu thu, báo cáo, chấm công, bảng điểm + điểm danh, thống kê ca dạy (không cần cài thêm thư viện).
+- **Quản lý – Sao lưu tự động:** chọn một thư mục trên máy (Chrome/Edge), mỗi ngày tự ghi `abc-backup-năm-tháng-ngày.json` (giữ 30 ngày); đồng thời giữ 10 bản chụp gần nhất trong trình duyệt và **khôi phục** được bằng một lần bấm (luôn giữ bản "trước khi khôi phục" để quay lại).
+
+- **Kế toán / Quản lý – Thu chi & lãi lỗ:** ghi khoản chi theo hạng mục và chi nhánh (lương, mặt bằng, marketing…), xem lãi/lỗ theo tháng: tiền thu học phí − hoàn tiền − chi phí. Xuất Excel. Hủy khoản chi phải ghi lý do.
+- **Nhắc phụ huynh (Ghi danh, Kế toán, Quản lý):** soạn sẵn tin nhắc học phí đến hạn/còn nợ, vắng liên tiếp, sắp khai giảng. Bấm Zalo (sao chép tin + mở chat) hoặc SMS, đánh dấu "đã nhắc" để không nhắc trùng. Hồ sơ học viên có thêm tên và điện thoại phụ huynh.
+- **Giáo viên / Quản lý – Điểm thi đầu vào và cuối kỳ** (Bảng điểm → tab Điểm thi): tính mức tiến bộ từng học viên và trung bình lớp, xuất Excel.
+- **Chủ trung tâm (chỉ xem):** xem tổng quan, lớp, học viên, học phí, thu chi, báo cáo, tư vấn, nhật ký; mọi thao tác ghi đều bị chặn.
+- **Tư vấn:** cột Nhu cầu (học thử / kiểm tra trình độ / tư vấn), Nguồn; bấm số để gọi hoặc mở Zalo; **nhập khách từ Google Sheets/Excel** (bỏ qua khách đã có).
 
 ## Dữ liệu nằm ở đâu và cách không mất dữ liệu
 Dữ liệu gắn với **trình duyệt + địa chỉ** `http://localhost:5173`. Vì vậy:
 
 - **Luôn mở đúng địa chỉ và đúng trình duyệt** (ví dụ luôn dùng Chrome ở `localhost:5173`). Mở bằng Edge, hoặc cổng khác (5174...), sẽ thấy dữ liệu trống vì đó là một nơi lưu khác. Cổng đã được cố định ở 5173; nếu cổng bị chiếm, ứng dụng báo lỗi thay vì tự đổi cổng.
-- **Xóa dữ liệu duyệt web (cache, cookie, "dữ liệu trang web") sẽ mất toàn bộ dữ liệu.** Hãy bấm **Sao lưu dữ liệu (JSON)** ở thanh bên thường xuyên và cất tệp ở nơi an toàn (ổ khác, USB, đám mây). Sau 7 ngày chưa sao lưu, hệ thống hiện thanh nhắc.
+- **Xóa dữ liệu duyệt web (cache, cookie, "dữ liệu trang web") sẽ mất toàn bộ dữ liệu.** Hãy bật **Sao lưu tự động** (thanh bên, tài khoản quản lý) và chọn một thư mục an toàn, hoặc bấm **Sao lưu dữ liệu (JSON)** thường xuyên và cất tệp ở nơi an toàn (ổ khác, USB, đám mây). Sau 7 ngày chưa sao lưu, hệ thống hiện thanh nhắc.
 - Khôi phục: **Nạp bản sao lưu** (tài khoản quản lý) và chọn tệp JSON đã lưu. Cũng dùng cách này để chuyển dữ liệu sang máy khác.
 - Mở nhiều tab cùng lúc vẫn an toàn: tab nào ghi sau sẽ cập nhật cho các tab còn lại, không ghi đè mất dữ liệu.
 - Không dùng chế độ ẩn danh (Incognito/InPrivate) cho việc thật vì dữ liệu mất khi đóng cửa sổ.
@@ -45,7 +61,7 @@ Dữ liệu gắn với **trình duyệt + địa chỉ** `http://localhost:5173
 
 ## Cấu trúc
 - `src/lib/rules.js` – toàn bộ luật nghiệp vụ và phân quyền (không phụ thuộc React); `seed.js` dữ liệu demo; `tests.js` ca kiểm thử (chạy bằng `npm test`)
-- `src/store.jsx` – context giữ CSDL (lưu localStorage), người dùng, toast, hộp thoại, nhắc sao lưu
+- `src/store.jsx` – context giữ CSDL (lưu localStorage), người dùng, toast, hộp thoại, nhắc sao lưu; `src/lib/backup.js` (sao lưu tự động), `src/lib/xlsx.js` (đọc/ghi Excel), `src/lib/lockout.js` (khóa đăng nhập)
 - `src/ui.jsx` – thành phần giao diện dùng chung (Tailwind)
 - `src/forms.jsx` – các hộp thoại nghiệp vụ; `src/pages/` – các trang
 

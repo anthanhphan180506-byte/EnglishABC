@@ -3,6 +3,7 @@ import { Seed } from './lib/seed.js';
 import { R } from './lib/rules.js';
 import { recordAudit } from './lib/audit.js';
 import { confetti } from './fx.jsx';
+import * as Backup from './lib/backup.js';
 
 const KEY = 'abc_center_db_react_v1', SKEY = 'abc_center_user_react', BKEY = 'abc_center_last_backup_react', BACKUP_DAYS = 7;
 const COLS = ['users', 'branches', 'rooms', 'courses', 'terms', 'teachers', 'students', 'classes', 'sessions', 'enrollments', 'payments', 'attendance', 'requests', 'reservations', 'leads'];
@@ -46,6 +47,14 @@ export function StoreProvider({ children }) {
     try { const t = Number(localStorage.getItem(BKEY)); if (!t) { localStorage.setItem(BKEY, String(Date.now())); return 0; } return Math.floor((Date.now() - t) / 864e5); } catch { return 0; }
   });
   const [remindHidden, setRemindHidden] = useState(false);
+  const [bk, setBk] = useState({ state: 'none', name: '', snapAt: 0, folderAt: 0, error: '' });
+  const refreshBk = useCallback(async () => { const f = await Backup.folder.state().catch(() => ({ state: 'none', name: '' })), m = Backup.status(); setBk({ state: f.state, name: f.name, snapAt: m.snapAt, folderAt: m.folderAt, error: m.lastError }); return f; }, []);
+  const runAuto = useCallback(async (json, force) => {
+    const r = await Backup.auto(json, { force });
+    if (r && r.folder) { try { localStorage.setItem(BKEY, String(Date.now())); } catch { /* bỏ qua */ } setBackupAge(0); }
+    await refreshBk(); return r;
+  }, [refreshBk]);
+  useEffect(() => { refreshBk(); }, [refreshBk]);
   useEffect(() => { try { navigator.storage?.persist?.(); } catch { /* xin trình duyệt không tự dọn dữ liệu; bỏ qua nếu không hỗ trợ */ } }, []);
   const snap = useRef(JSON.stringify(db)), userRef = useRef(null); // snap = trạng thái đã lưu gần nhất, dùng để lập nhật ký thay đổi
   userRef.current = user;
@@ -68,6 +77,10 @@ export function StoreProvider({ children }) {
 
   /* Lưu dữ liệu. Trả về true khi đã lưu. Thất bại (hết dung lượng, bị chặn, tab khác đã ghi trước) thì hoàn tác và báo lỗi rõ ràng. */
   const commit = useCallback((label) => {
+    // Tài khoản chỉ xem (chủ trung tâm): bỏ mọi thay đổi vừa làm trên bộ nhớ, trừ đổi mật khẩu của chính mình và việc hệ thống tự cập nhật
+    if (R.readOnly(userRef.current) && !/^(Tự động|Khách gửi)|mật khẩu/i.test(String(label || ''))) {
+      reload(); toast('Tài khoản chỉ xem: bạn không thể thay đổi dữ liệu.', 'err'); return false;
+    }
     if (storedRev() !== (db.meta.rev || 0)) {
       reload(); toast('Dữ liệu đã được thay đổi ở tab/cửa sổ khác. Đã tải bản mới nhất – hãy thực hiện lại thao tác vừa rồi.', 'err'); return false;
     }
@@ -80,8 +93,10 @@ export function StoreProvider({ children }) {
       if (!rolledBack) setUnsaved(true);
       toast('Không lưu được dữ liệu (bộ nhớ trình duyệt đầy hoặc bị chặn). ' + (rolledBack ? 'Thao tác vừa rồi đã được hoàn tác.' : 'Thay đổi chỉ tồn tại tạm thời – hãy bấm “Sao lưu dữ liệu”.'), 'err'); return false;
     }
-    snap.current = JSON.stringify(db); setUnsaved(false); setVer((v) => v + 1); return true;
-  }, [db, reload, toast]);
+    snap.current = JSON.stringify(db); setUnsaved(false); setVer((v) => v + 1);
+    runAuto(snap.current, false); // sao lưu tự động (bản chụp + thư mục), chạy nền, không chặn thao tác
+    return true;
+  }, [db, reload, toast, runAuto]);
 
   // Tab khác ghi dữ liệu → đồng bộ ngay để không ghi đè mất thay đổi
   useEffect(() => {
@@ -95,6 +110,7 @@ export function StoreProvider({ children }) {
   }, [commit, toast]);
   const setUser = useCallback((u) => {
     if (u) { const n = R.syncAuto(db); if (n.holds || n.reservations) commit('Tự động cập nhật giữ chỗ quá hạn / hạn bảo lưu'); }
+    if (!u) setModal(null); // đăng xuất thì đóng mọi hộp thoại đang mở
     setUserState(u); try { u ? sessionStorage.setItem(SKEY, u.id) : sessionStorage.removeItem(SKEY); } catch { /* bỏ qua */ } }, [db, commit]);
   const reset = useCallback(() => {
     const fresh = Seed.build(); fresh.meta.rev = storedRev(); replaceDb(fresh);
@@ -114,11 +130,32 @@ export function StoreProvider({ children }) {
     } catch (e) { toast(e.message || 'Không đọc được tệp sao lưu.', 'err'); }
   }, [replaceDb, commit, toast]);
 
-  const value = useMemo(() => ({ db, ver, user, setUser, commit, toast, act, reset, exportData, importData, modal, openModal: setModal, closeModal: () => setModal(null) }),
-    [db, ver, user, setUser, commit, toast, act, reset, exportData, importData, modal]);
+  /* --- Trung tâm sao lưu --- */
+  const backupNow = useCallback(async () => { const r = await runAuto(JSON.stringify(db), true); if (r && r.error) toast(r.error, 'err'); else toast(r && r.folder ? `Đã sao lưu vào thư mục (${r.folder.file})` : 'Đã lưu bản chụp trong trình duyệt', 'ok'); }, [db, runAuto, toast]);
+  const pickFolder = useCallback(async () => {
+    try { await Backup.folder.pick(); const r = await Backup.auto(JSON.stringify(db), { force: true }); await refreshBk(); if (r.folder) { try { localStorage.setItem(BKEY, String(Date.now())); } catch { /* bỏ qua */ } setBackupAge(0); } toast(r.error || `Đã chọn thư mục và ghi bản sao lưu đầu tiên (${r.folder ? r.folder.file : ''})`, r.error ? 'err' : 'ok'); }
+    catch (e) { if (e && e.name !== 'AbortError') toast(e.message || 'Không chọn được thư mục.', 'err'); }
+  }, [db, refreshBk, toast]);
+  const regrantFolder = useCallback(async () => {
+    try { const f = await Backup.folder.regrant(); if (f.state === 'granted') await runAuto(JSON.stringify(db), true); else await refreshBk(); toast(f.state === 'granted' ? 'Đã cho phép ghi vào thư mục sao lưu' : 'Chưa được cấp quyền ghi vào thư mục', f.state === 'granted' ? 'ok' : 'err'); }
+    catch (e) { toast(e.message || 'Không cấp lại được quyền.', 'err'); }
+  }, [db, runAuto, refreshBk, toast]);
+  const forgetFolder = useCallback(async () => { await Backup.folder.forget(); await refreshBk(); toast('Đã bỏ thư mục sao lưu (các tệp trong thư mục vẫn còn nguyên).', 'ok'); }, [refreshBk, toast]);
+  const restoreJson = useCallback(async (json, from) => { // khôi phục từ chuỗi JSON (bản chụp hoặc tệp trong thư mục)
+    try {
+      const d = JSON.parse(json); if (!validateDb(d)) throw new Error('Bản sao lưu không hợp lệ (thiếu bảng dữ liệu).');
+      await Backup.snapshots.add(JSON.stringify(db), 'Trước khi khôi phục'); // luôn giữ lại bản hiện tại để quay lại được
+      R.migrate(d); d.meta.rev = storedRev(); replaceDb(d);
+      if (commit(`Khôi phục từ ${from}`)) { toast(`Đã khôi phục dữ liệu từ ${from}`, 'ok'); await refreshBk(); return true; }
+    } catch (e) { toast(e.message || 'Không khôi phục được.', 'err'); }
+    return false;
+  }, [db, replaceDb, commit, refreshBk, toast]);
+  const value = useMemo(() => ({ bk, backupNow, pickFolder, regrantFolder, forgetFolder, restoreJson, refreshBk, db, ver, user, setUser, commit, toast, act, reset, exportData, importData, modal, openModal: setModal, closeModal: () => setModal(null) }),
+    [bk, backupNow, pickFolder, regrantFolder, forgetFolder, restoreJson, refreshBk, db, ver, user, setUser, commit, toast, act, reset, exportData, importData, modal]);
   return (
     <Ctx.Provider value={value}>
       {unsaved && <div className="fixed inset-x-0 top-0 z-[98] flex flex-wrap items-center justify-center gap-3 bg-red-600 px-4 py-2 text-sm font-semibold text-white">⚠️ Dữ liệu CHƯA được lưu vào trình duyệt – có thể mất khi tải lại trang. <button onClick={exportData} className="rounded-lg bg-white px-3 py-1 text-red-700">Sao lưu dữ liệu</button></div>}
+      {user && user.role === 'manager' && !unsaved && bk.state === 'prompt' && <div className="fixed inset-x-0 top-0 z-[96] flex flex-wrap items-center justify-center gap-3 bg-sky-600 px-4 py-2 text-sm font-semibold text-white">📁 Thư mục sao lưu “{bk.name}” cần được cho phép lại sau khi mở trình duyệt. <button onClick={regrantFolder} className="cursor-pointer rounded-lg bg-white px-3 py-0.5 font-bold text-sky-700">Cho phép</button></div>}
       {user && !unsaved && !remindHidden && backupAge >= BACKUP_DAYS && <div className="fixed inset-x-0 top-0 z-[97] flex flex-wrap items-center justify-center gap-3 bg-amber-500 px-4 py-2 text-sm font-semibold text-white">💾 Đã {backupAge} ngày chưa sao lưu. Dữ liệu chỉ nằm trong trình duyệt này – xóa dữ liệu duyệt web sẽ mất hết. <button onClick={exportData} className="rounded-lg bg-white px-3 py-1 text-amber-700">Sao lưu ngay</button><button onClick={() => setRemindHidden(true)} className="rounded-lg bg-white/20 px-3 py-1 hover:bg-white/30">Để sau</button></div>}
       {children}
       {modal}
